@@ -11,6 +11,7 @@ import SummaryTiles from './SummaryTiles.jsx'
 import AttentionStrip from './AttentionStrip.jsx'
 import { attentionItems } from './attention.js'
 import MFTable from './tables/MFTable.jsx'
+import FundOverlap from './tables/FundOverlap.jsx'
 import StockTable from './tables/StockTable.jsx'
 import MetalTable from './tables/MetalTable.jsx'
 import FixedTable from './tables/FixedTable.jsx'
@@ -139,6 +140,7 @@ export default function Investments({ data, memberId, showToast }) {
 
       {/* Tables */}
       {tab === 'mf'        && <MFTable        data={data} rows={h.mf}        all={all} dirty={dirty} setDirty={setDirty} />}
+      {tab === 'mf'        && <FundOverlap    data={data} rows={h.mf} />}
       {tab === 'stocks'    && <StockTable     data={data} rows={h.stocks}    all={all} dirty={dirty} setDirty={setDirty} />}
       {tab === 'fixed'     && <FixedTable     data={data} rows={h.fixed}     all={all} showToast={showToast} />}
       {tab === 'nps'       && <NPSTable       data={data} rows={h.nps}       all={all} dirty={dirty} setDirty={setDirty} />}
