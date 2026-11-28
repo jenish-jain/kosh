@@ -12,10 +12,10 @@ import (
 // Tabs lists every tab a Kosh spreadsheet needs, with its header columns —
 // derived from the repositories, the single source of truth.
 func Tabs(r *store.Repositories) []sh.TabDef {
-	tabs := make([]sh.TabDef, 0, 17)
+	tabs := make([]sh.TabDef, 0, 18)
 	for _, repo := range []store.AnyRepository{
 		r.Members, r.MF, r.Stocks, r.Metals, r.Fixed, r.Insurance, r.Loans, r.NPS,
-		r.SIPs, r.Lumpsums, r.History, r.Income, r.TaxRecommendations, r.TaxRules,
+		r.SIPs, r.Lumpsums, r.History, r.Income, r.TaxRecommendations, r.TaxRules, r.FundHoldings,
 		r.Shares, r.ShareAccess,
 	} {
 		tabs = append(tabs, sh.TabDef{Name: repo.Sheet(), Columns: repo.Columns()})
