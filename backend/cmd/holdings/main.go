@@ -60,7 +60,7 @@ func usage() {
       List mutual funds with their value, SIP, category and the date of
       their imported portfolio (blank = never imported).
   holdings import --fund NAME --file PATH [--scheme NAME] [--amc NAME]
-                  [--source URL] [--as-of YYYY-MM-DD] [--dry-run] [--force]
+                  [--source URL] [--as-of YYYY-MM-DD] [--dry-run [--json]] [--force]
       Parse an AMC monthly-portfolio .xlsx and save it for fund NAME (the
       fund's name exactly as in the MF tab). --scheme picks the sheet in a
       multi-scheme workbook (defaults to --fund).
@@ -178,6 +178,7 @@ func importCmd(args []string) error {
 	asOf := fs.String("as-of", "", "portfolio date YYYY-MM-DD, if the file doesn't state one")
 	dry := fs.Bool("dry-run", false, "parse and print, don't write")
 	force := fs.Bool("force", false, "save even if the sheet title or fund name doesn't match")
+	asJSON := fs.Bool("json", false, "with --dry-run: print the parsed portfolio as JSON instead of a summary")
 	fs.Parse(args)
 	if *fund == "" || *file == "" {
 		return errors.New("--fund and --file are required")
@@ -196,6 +197,13 @@ func importCmd(args []string) error {
 	}
 	if *asOf != "" {
 		p.AsOf = *asOf
+	}
+	if *asJSON && *dry {
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		return enc.Encode(models.FundHoldings{
+			Fund: *fund, Scheme: p.Title, AMC: *amc, AsOf: p.AsOf, Source: *source, Holdings: p.Holdings,
+		})
 	}
 	printSummary(p)
 	if !p.Matched && !*force {
