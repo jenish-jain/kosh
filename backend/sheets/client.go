@@ -94,7 +94,7 @@ func (c *Client) EnsureTabs(tabs []TabDef) error {
 		// Write header row if row 1 is empty.
 		resp, _ := c.svc.Spreadsheets.Values.Get(c.spreadsheetID, tab.Name+"!1:1").Do()
 		if resp != nil && len(resp.Values) > 0 {
-			fmt.Printf("  ✓ Tab %q — header present\n", tab.Name)
+			c.extendHeader(tab, resp.Values[0])
 			continue
 		}
 		header := make([]interface{}, len(tab.Columns))
@@ -111,6 +111,54 @@ func (c *Client) EnsureTabs(tabs []TabDef) error {
 		fmt.Printf("  + Wrote header for %q\n", tab.Name)
 	}
 	return nil
+}
+
+// extendHeader adds column names a tab gained since it was created (e.g.
+// History's per-class columns) to the right of its existing header. It
+// only acts when the existing header is exactly the start of the expected
+// one, so a header someone rearranged by hand is left alone.
+func (c *Client) extendHeader(tab TabDef, have []interface{}) {
+	missing := MissingHeaderColumns(have, tab.Columns)
+	if len(missing) == 0 {
+		fmt.Printf("  ✓ Tab %q — header present\n", tab.Name)
+		return
+	}
+	cells := make([]interface{}, len(missing))
+	for i, m := range missing {
+		cells[i] = m
+	}
+	start := columnLetter(len(have))
+	vr := &sheets.ValueRange{Values: [][]interface{}{cells}}
+	if _, err := c.svc.Spreadsheets.Values.
+		Update(c.spreadsheetID, tab.Name+"!"+start+"1", vr).
+		ValueInputOption("RAW").Do(); err != nil {
+		fmt.Printf("  ✗ Could not extend header for %q: %v\n", tab.Name, err)
+		return
+	}
+	fmt.Printf("  + Added %d column(s) to %q\n", len(missing), tab.Name)
+}
+
+// MissingHeaderColumns returns the expected columns after the existing
+// header, or nil if the existing header isn't a prefix of the expected one.
+func MissingHeaderColumns(have []interface{}, want []string) []string {
+	if len(have) >= len(want) {
+		return nil
+	}
+	for i, h := range have {
+		if strings.TrimSpace(fmt.Sprint(h)) != want[i] {
+			return nil
+		}
+	}
+	return want[len(have):]
+}
+
+// columnLetter turns a 0-based column index into its A1 letters (0 → A, 26 → AA).
+func columnLetter(i int) string {
+	s := ""
+	for i++; i > 0; i = (i - 1) / 26 {
+		s = string(rune('A'+(i-1)%26)) + s
+	}
+	return s
 }
 
 // ReadSheet returns all rows (including header) from a named sheet.
