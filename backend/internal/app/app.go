@@ -239,9 +239,11 @@ func New(ctx context.Context, cfg Config, deps Deps) (*App, error) {
 	// ── AI Financial Advisor ─────────────────────────────────────────────────
 	var aiH *ai.Handler
 	var taxH *ai.TaxHandler
+	var investH *ai.InvestHandler
 	if provider := aiProvider(cfg, deps); provider != nil {
 		aiH = ai.NewHandler(provider, apiH.LoadData, isDemo)
 		taxH = ai.NewTaxHandler(provider, tenants, apiH.LoadData, isDemo, apiH.IsSampleData)
+		investH = ai.NewInvestHandler(provider, tenants, apiH.LoadData, isDemo, apiH.IsSampleData)
 		authH.SetAIEnabled(true)
 	}
 
@@ -276,6 +278,9 @@ func New(ctx context.Context, cfg Config, deps Deps) (*App, error) {
 
 	var extra func(mux *http.ServeMux, protect func(http.HandlerFunc) http.HandlerFunc)
 	var opts []api.ServerOption
+	if investH != nil {
+		opts = append(opts, api.WithProtectedRoute("/api/investments/recommendations/generate", investH.Generate))
+	}
 	if hostedH != nil {
 		extra = func(mux *http.ServeMux, protect func(http.HandlerFunc) http.HandlerFunc) {
 			mux.HandleFunc("/api/hosted/", protect(hostedH.Routes))

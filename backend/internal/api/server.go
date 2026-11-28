@@ -57,6 +57,18 @@ type ServerOption func(*serverOptions)
 type serverOptions struct {
 	csp        map[string][]string
 	middleware []func(http.Handler) http.Handler
+	routes     []route
+}
+
+type route struct {
+	path string
+	h    http.HandlerFunc
+}
+
+// WithProtectedRoute registers h at path behind the same session check as
+// every other data route.
+func WithProtectedRoute(path string, h http.HandlerFunc) ServerOption {
+	return func(o *serverOptions) { o.routes = append(o.routes, route{path, h}) }
 }
 
 // WithCSPSources adds sources to a CSP directive (e.g. a payment provider's
@@ -157,6 +169,9 @@ func NewServer(
 	}
 	if taxH != nil {
 		mux.HandleFunc("/api/tax/recommendations/generate", protect(taxH.Generate))
+	}
+	for _, rt := range o.routes {
+		mux.HandleFunc(rt.path, protect(rt.h))
 	}
 	if taxRulesH != nil {
 		mux.HandleFunc("/api/tax/rules/propose", protect(taxRulesH.Propose))

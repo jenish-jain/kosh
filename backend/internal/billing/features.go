@@ -51,6 +51,7 @@ const (
 	FeatureAsk    = "ask"
 	FeatureParse  = "parse"
 	FeatureTax    = "tax"
+	FeatureInvest = "invest"
 )
 
 // Features in display order.
@@ -61,6 +62,7 @@ var Features = []FeatureInfo{
 	{FeatureAsk, "Ask Kosh", "AI questions about the household's finances"},
 	{FeatureParse, "Document scanning", "AI reading of uploaded statements and documents"},
 	{FeatureTax, "Tax recommendations", "AI tax-saving suggestions"},
+	{FeatureInvest, "Investment suggestions", "AI review of the household's investments"},
 }
 
 type FeatureInfo struct {
@@ -273,6 +275,8 @@ func featureFor(r *http.Request) string {
 		return FeatureAsk
 	case p == "/api/tax/recommendations/generate":
 		return FeatureTax
+	case p == "/api/investments/recommendations/generate":
+		return FeatureInvest
 	case strings.HasPrefix(p, "/api/upload/"):
 		return FeatureParse
 	}
