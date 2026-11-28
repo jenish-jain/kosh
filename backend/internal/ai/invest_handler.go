@@ -127,7 +127,7 @@ type investItem struct {
 	Amount       float64 `json:"amount"`
 	Rationale    string  `json:"rationale"`
 	Risks        string  `json:"risks"`
-	FactsUsed    string  `json:"facts_used"`
+	FactsUsed    textish `json:"facts_used"`
 	SupersedesID string  `json:"supersedes_id"`
 }
 
@@ -152,7 +152,7 @@ func (it investItem) toRecommendation(assets float64) (models.InvestRecommendati
 	}
 	return models.InvestRecommendation{
 		Category: cat, Headline: headline, From: clip(it.From, 160), To: clip(it.To, 160), Amount: amount,
-		Rationale: rationale, Risks: clip(it.Risks, 400), FactsUsed: clip(it.FactsUsed, 400),
+		Rationale: rationale, Risks: clip(it.Risks, 400), FactsUsed: clip(string(it.FactsUsed), 400),
 	}, true
 }
 
@@ -167,6 +167,25 @@ func clip(s string, n int) string {
 		s = "'" + s
 	}
 	return s
+}
+
+// textish accepts a string or a list of strings (models sometimes return
+// facts_used as a list) and keeps it as one " · "-joined string.
+type textish string
+
+func (t *textish) UnmarshalJSON(b []byte) error {
+	var s string
+	if err := json.Unmarshal(b, &s); err == nil {
+		*t = textish(s)
+		return nil
+	}
+	var xs []string
+	if err := json.Unmarshal(b, &xs); err != nil {
+		*t = ""
+		return nil // an odd shape here isn't worth losing the suggestion over
+	}
+	*t = textish(strings.Join(xs, " · "))
+	return nil
 }
 
 func parseInvestItems(text string) ([]investItem, error) {

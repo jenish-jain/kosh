@@ -22,6 +22,7 @@ type InvestFacts struct {
 	Matured      []DepositFact
 	MaturingSoon []DepositFact // within 90 days
 	Overlaps     []OverlapFact // fund pairs sharing 30%+ of their stocks
+	CapitalGains CapitalGainsRules
 	Caveats      []string
 }
 
@@ -66,7 +67,7 @@ const (
 // ComputeInvestFacts builds the advisor's facts. Returns must already be
 // computed (d.Returns), as they are on every data read.
 func ComputeInvestFacts(d *Data, now time.Time) InvestFacts {
-	f := InvestFacts{Today: now.Format("2 January 2006"), Assets: map[string]float64{}}
+	f := InvestFacts{Today: now.Format("2 January 2006"), Assets: map[string]float64{}, CapitalGains: capitalGainsFor(d)}
 	for _, x := range d.MF {
 		f.Assets["mf"] += x.Current
 	}

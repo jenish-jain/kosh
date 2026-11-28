@@ -39,6 +39,7 @@ RULES
 - Use ONLY the facts below. Never invent numbers, interest rates, fund returns, index levels or market trends. If a fact you'd need isn't here, say so instead of guessing.
 - Never name a specific stock, or a specific new fund or scheme to buy. Refer to the family's OWN holdings by name, and to new instruments only by type (e.g. "a liquid fund", "a low-cost Nifty 50 index fund", "a short-duration debt fund", "a bank FD").
 - Compare holdings only with each other; there is no benchmark or category data.
+- Quote amounts and dates exactly as they appear in the facts. Write rupees the Indian way (₹4.5L, ₹1.2Cr, ₹56,000), never "M" or "K".
 - Prefer suggestions that change new money (SIPs, maturing deposits) over selling, and mention tax when selling is involved.
 - This is educational information, not personalised investment advice.
 
@@ -90,6 +91,15 @@ Current value by class:`, f.Today, f.NetWorth, f.Loans)
 		fmt.Fprintf(&b, "  - %s %s [member %s]: ₹%.0f → ₹%.0f, %.2f%%, after tax %s, matures %s\n",
 			d.Kind, d.Name, d.Member, d.Principal, d.Value, d.Rate, pctOrNA(d.AfterTaxRate), when)
 	}
+
+	cg := f.CapitalGains
+	fmt.Fprintf(&b, `
+Tax on selling (use these, not general knowledge):
+  - Equity mutual funds: %.1f%% on gains from units held over %d months, %.0f%% on newer units, plus %.0f%% cess; the first ₹1.25L of long-term equity gains each financial year, per person, is tax-free.
+  - Debt mutual funds and FD/RD interest: taxed at the member's income-tax slab, plus cess.
+  - Gold and silver: %.1f%% after %d months, otherwise the slab rate.
+  - Stopping or redirecting a SIP has no tax; only selling does.
+`, cg.EquityLTCG*100, cg.EquityLTMonths, cg.EquitySTCG*100, cg.Cess*100, cg.GoldLTCG*100, cg.GoldLTMonths)
 
 	b.WriteString("\n=== DATA CAVEATS (hedge accordingly) ===\n")
 	for _, c := range f.Caveats {

@@ -71,6 +71,7 @@ func TestInvestHandler_PromptCarriesTheFacts(t *testing.T) {
 		"Alpha Index Fund", "MATURED", "Crestmark Bank",
 		"Alpha Index Fund & Beta Large Cap Fund: 60% overlap", // 0.35 + 0.25
 		"Never name a specific stock", "Asha [id you] 30%",
+		"Equity mutual funds: 12.5% on gains from units held over 12 months", "₹1.25L",
 	} {
 		if !strings.Contains(sys, want) {
 			t.Errorf("prompt is missing %q", want)
@@ -80,7 +81,7 @@ func TestInvestHandler_PromptCarriesTheFacts(t *testing.T) {
 
 func TestInvestHandler_ChecksTheModelsOutput(t *testing.T) {
 	p := &stubProvider{reply: "Here you go:\n" + `[
-		{"category":"Matured deposit","headline":"Reinvest the Crestmark FD","from":"Crestmark Bank FD","to":"a liquid fund","amount":56000,"rationale":"It matured and is idle.","risks":"Check the bank's renewal rate first.","facts_used":"FD matured"},
+		{"category":"Matured deposit","headline":"Reinvest the Crestmark FD","from":"Crestmark Bank FD","to":"a liquid fund","amount":56000,"rationale":"It matured and is idle.","risks":"Check the bank's renewal rate first.","facts_used":["FD matured","30% slab"]},
 		{"category":"Crypto tips","headline":"=HYPERLINK(\"x\")","amount":-5,"rationale":"Made-up category.","supersedes_id":"nope"},
 		{"category":"Overlapping funds","headline":"Merge overlapping funds","amount":99999999999,"rationale":"They overlap 60%."},
 		{"category":"General","headline":"","rationale":"No headline, dropped."}
@@ -96,7 +97,7 @@ func TestInvestHandler_ChecksTheModelsOutput(t *testing.T) {
 	if len(got) != 3 {
 		t.Fatalf("want 3 usable items, got %d: %+v", len(got), got)
 	}
-	if got[0].Category != "Matured deposit" || got[0].Amount != 56000 || got[0].Status != "new" {
+	if got[0].Category != "Matured deposit" || got[0].Amount != 56000 || got[0].Status != "new" || got[0].FactsUsed != "FD matured · 30% slab" {
 		t.Errorf("first = %+v", got[0])
 	}
 	if got[1].Category != "General" || got[1].Amount != 0 || !strings.HasPrefix(got[1].Headline, "'=") {
