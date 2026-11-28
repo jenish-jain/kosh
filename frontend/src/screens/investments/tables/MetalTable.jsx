@@ -1,7 +1,10 @@
 import EditableTable from '../../../components/shared/EditableTable.jsx'
 import { fmtINR, fmtDate } from '../../../data/format.js'
+import { returnColumn } from './ReturnCell.jsx'
+import { returnOf, classReturnOf } from '../returns.js'
+import OverallReturn from './OverallReturn.jsx'
 
-export default function MetalTable({ data, rows, all, dirty, setDirty }) {
+export default function MetalTable({ data, rows, all, dirty, setDirty, afterTax, memberId }) {
   // When the server applied live IBJA rates, today_price is that rate and
   // isn't editable — a typed value would be overwritten on the next load.
   const rates = data.metal_rates
@@ -49,6 +52,7 @@ export default function MetalTable({ data, rows, all, dirty, setDirty }) {
       },
       format: v => <span className="cell-strong">{fmtINR(v)}</span>,
     },
+    returnColumn(data, 'metals', afterTax, returnOf),
   ].filter(Boolean)
 
   return (
@@ -69,6 +73,7 @@ export default function MetalTable({ data, rows, all, dirty, setDirty }) {
         label: `${rows.length} holding${rows.length !== 1 ? 's' : ''}`,
         invFn: r => (r.grams || 0) * (r.buy_rate    || 0),
         curFn: r => (r.grams || 0) * (r.today_price || 0),
+        extra: <OverallReturn c={classReturnOf(data, 'metals', memberId)} afterTax={afterTax} />,
       }}
     />
     </>

@@ -30,6 +30,9 @@ export default function Investments({ data, memberId, showToast }) {
   const [dirty, setDirty] = useState({})
   const [saving, setSaving] = useState(false)
   const [npsImportBatch, setNpsImportBatch] = useState(null)
+  // Returns before or after the tax due if sold today; remembered per browser.
+  const [afterTax, setAfterTaxState] = useState(() => { try { return localStorage.getItem('kosh.returns.afterTax') === '1' } catch { return false } })
+  const setAfterTax = v => { setAfterTaxState(v); try { localStorage.setItem('kosh.returns.afterTax', v ? '1' : '0') } catch { /* storage blocked */ } }
 
   const uploadableTabs = ['fixed', 'insurance', 'metals', 'nps']
   const canUpload      = uploadableTabs.includes(tab)
@@ -120,6 +123,12 @@ export default function Investments({ data, memberId, showToast }) {
           ))}
         </div>
         <div style={{ flex: 1 }} />
+        {tab !== 'insurance' && (
+          <div className="seg seg-sm" role="group" aria-label="Returns">
+            <button className={!afterTax ? 'active' : ''} onClick={() => setAfterTax(false)}>Before tax</button>
+            <button className={afterTax ? 'active' : ''} onClick={() => setAfterTax(true)} title="What you'd keep if you sold today">After tax</button>
+          </div>
+        )}
         {canUpload && (
           <button className="btn" onClick={() => {
             setUploadPreFill(null)
@@ -139,12 +148,12 @@ export default function Investments({ data, memberId, showToast }) {
       </div>
 
       {/* Tables */}
-      {tab === 'mf'        && <MFTable        data={data} rows={h.mf}        all={all} dirty={dirty} setDirty={setDirty} />}
+      {tab === 'mf'        && <MFTable        data={data} rows={h.mf}        all={all} dirty={dirty} setDirty={setDirty} afterTax={afterTax} memberId={memberId} />}
       {tab === 'mf'        && <FundOverlap    data={data} rows={h.mf} />}
-      {tab === 'stocks'    && <StockTable     data={data} rows={h.stocks}    all={all} dirty={dirty} setDirty={setDirty} />}
-      {tab === 'fixed'     && <FixedTable     data={data} rows={h.fixed}     all={all} showToast={showToast} />}
-      {tab === 'nps'       && <NPSTable       data={data} rows={h.nps}       all={all} dirty={dirty} setDirty={setDirty} />}
-      {tab === 'metals'    && <MetalTable     data={data} rows={h.metals}    all={all} dirty={dirty} setDirty={setDirty} />}
+      {tab === 'stocks'    && <StockTable     data={data} rows={h.stocks}    all={all} dirty={dirty} setDirty={setDirty} afterTax={afterTax} />}
+      {tab === 'fixed'     && <FixedTable     data={data} rows={h.fixed}     all={all} showToast={showToast} afterTax={afterTax} memberId={memberId} />}
+      {tab === 'nps'       && <NPSTable       data={data} rows={h.nps}       all={all} dirty={dirty} setDirty={setDirty} afterTax={afterTax} />}
+      {tab === 'metals'    && <MetalTable     data={data} rows={h.metals}    all={all} dirty={dirty} setDirty={setDirty} afterTax={afterTax} memberId={memberId} />}
       {tab === 'insurance' && <InsuranceTable data={data} rows={h.insurance} all={all} dirty={dirty} setDirty={setDirty} />}
 
       <SaveBar dirty={hasDirty} saving={saving} onSave={save} />
