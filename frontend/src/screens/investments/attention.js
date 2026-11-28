@@ -76,7 +76,8 @@ export function maturityLadder(rows, from = new Date()) {
 
 // attentionItems(data, h, from) — the action list for the top of Investments.
 // `h` is holdingsFor(data, memberId). Each item:
-//   { key, tone: 'neg'|'warn', title, detail, tab }
+//   { key, tone: 'neg'|'warn', title, short, detail, tab }
+// `short` is the few-word form used when the strip is collapsed.
 export function attentionItems(data, h, from = new Date()) {
   const items = []
 
@@ -87,6 +88,7 @@ export function attentionItems(data, h, from = new Date()) {
     items.push({
       key: 'fd-matured', tone: 'neg', tab: 'fixed',
       title: `${plural(matured.length, 'deposit')} matured · ${fmtCompact(total)}`,
+      short: `${plural(matured.length, 'deposit')} matured`,
       detail: 'Renew or reinvest: ' + matured.map(x => x.r.name).join(', '),
     })
   }
@@ -99,6 +101,7 @@ export function attentionItems(data, h, from = new Date()) {
     items.push({
       key: 'fd-soon', tone: 'warn', tab: 'fixed',
       title: `${plural(soon.length, 'deposit')} maturing in ${MATURING_SOON_DAYS} days · ${fmtCompact(total)}`,
+      short: `${plural(soon.length, 'deposit')} maturing soon`,
       detail: soon.map(x => `${x.r.name} (${x.dl === 0 ? 'today' : x.dl + 'd'})`).join(', '),
     })
   }
@@ -115,15 +118,18 @@ export function attentionItems(data, h, from = new Date()) {
     items.push({
       key: 'premium-due', tone: 'warn', tab: 'insurance',
       title: `${plural(premiums.length, 'premium')} due in ${INSURANCE_URGENCY_DAYS} days · ${fmtCompact(total)}`,
+      short: `${plural(premiums.length, 'premium')} due`,
       detail: premiums.map(x => `${x.r.name} (${x.dl === 0 ? 'today' : x.dl + 'd'})`).join(', '),
     })
   }
 
   const gaps = depositInsuranceGaps(h.fixed, data)
   if (gaps.length) {
+    const excess = gaps.reduce((a, g) => a + g.excess, 0)
     items.push({
       key: 'dicgc', tone: 'warn', tab: 'fixed',
-      title: `${fmtCompact(gaps.reduce((a, g) => a + g.excess, 0))} above the ₹5L deposit-insurance cover`,
+      title: `${fmtCompact(excess)} above the ₹5L deposit-insurance cover`,
+      short: `${fmtCompact(excess)} above ₹5L cover`,
       detail: gaps.map(g => `${g.memberName} at ${g.bank}: ${fmtCompact(g.value)}`).join(', '),
     })
   }

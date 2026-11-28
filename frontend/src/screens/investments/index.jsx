@@ -9,6 +9,7 @@ import UploadZone from '../../components/UploadZone.jsx'
 import { requestDriveAccessToken } from '../../data/driveAuth.js'
 import SummaryTiles from './SummaryTiles.jsx'
 import AttentionStrip from './AttentionStrip.jsx'
+import { attentionItems } from './attention.js'
 import MFTable from './tables/MFTable.jsx'
 import StockTable from './tables/StockTable.jsx'
 import MetalTable from './tables/MetalTable.jsx'
@@ -54,6 +55,10 @@ export default function Investments({ data, memberId, showToast }) {
 
   const h   = holdingsFor(data, memberId)
   const all = !memberId
+  const attention = attentionItems(data, h)
+  // tab → strongest tone among its items, for the dot on that tab
+  const tabTone = {}
+  for (const it of attention) if (tabTone[it.tab] !== 'neg') tabTone[it.tab] = it.tone
   const tabs = [
     ['mf',        'Mutual Funds',      h.mf.length],
     ['stocks',    'Stocks',            h.stocks.length],
@@ -98,8 +103,7 @@ export default function Investments({ data, memberId, showToast }) {
         setTab={t => { setTab(t); setDirty({}) }}
       />
       <AttentionStrip
-        data={data}
-        memberId={memberId}
+        items={attention}
         setTab={t => { setTab(t); setDirty({}) }}
       />
       <EdRule />
@@ -110,6 +114,7 @@ export default function Investments({ data, memberId, showToast }) {
           {tabs.map(([k, label, n]) => (
             <button key={k} className={tab === k ? 'active' : ''} onClick={() => { setTab(k); setDirty({}) }}>
               {label} <span style={{ opacity: .55, fontWeight: 700 }}>{n}</span>
+              {tabTone[k] && <span className={'tab-dot ' + tabTone[k]} title="Needs attention" />}
             </button>
           ))}
         </div>
