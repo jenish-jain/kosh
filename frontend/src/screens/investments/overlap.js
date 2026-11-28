@@ -11,6 +11,10 @@ const STOCK_KINDS = new Set(['equity', 'foreign'])
 // Pairs sharing at least this much are flagged: half their portfolios are
 // the same stocks at the same weights.
 export const HIGH_OVERLAP = 0.5
+// Funds linked by pairs at or above this are grouped as "alike".
+export const CLUSTER_OVERLAP = 0.4
+// A fund sharing less than this with every other one "adds variety".
+export const DISTINCT_OVERLAP = 0.15
 
 const norm = s => (s || '').trim().toLowerCase().replace(/\s+/g, ' ')
 
@@ -66,7 +70,9 @@ export function overlapOf(a, b) {
 //   amount    total ₹ in `funds` — the base for every share below
 //   stocks    [{ isin, name, sector, amount, share, funds: [name] }] by amount
 //   sectors   [{ sector, amount, share }] by amount
-//   pairs     [{ a, b, overlap, common }] by overlap
+//   pairs     [{ a, b, overlap, common, shared, inBoth }] every pair, by overlap
+//   clusters  groups of funds that are alike (see groupAlike)
+//   distinct  funds that share little with every other fund
 //   oldestAsOf  the stalest portfolio date among `funds`
 export function fundOverlap(mfRows, fundHoldings, basis = 'value') {
   const portfolios = new Map()
@@ -129,19 +135,69 @@ export function fundOverlap(mfRows, fundHoldings, basis = 'value') {
     .sort((a, b) => b.amount - a.amount)
   const sectorList = [...sectors.values()].map(share).sort((a, b) => b.amount - a.amount)
 
+  // Every pair, including ones with nothing in common (the matrix shows
+  // them), each with its shared stocks largest-common-weight first.
   const pairs = []
   for (let i = 0; i < funds.length; i++)
     for (let j = i + 1; j < funds.length; j++) {
-      const { overlap, common } = overlapOf(funds[i].weights, funds[j].weights)
-      if (common > 0) pairs.push({ a: funds[i].name, b: funds[j].name, overlap, common })
+      const a = funds[i], b = funds[j]
+      const { overlap, common } = overlapOf(a.weights, b.weights)
+      const shared = []
+      for (const [isin, wa] of a.weights) {
+        const wb = b.weights.get(isin)
+        if (wb === undefined) continue
+        const s = stocks.get(isin)
+        shared.push({ isin, name: s ? (shouted(s.name) ? titleCase(s.name) : s.name) : isin, sector: s?.sector || '', a: wa, b: wb })
+      }
+      shared.sort((x, y) => Math.min(y.a, y.b) - Math.min(x.a, x.b))
+      // ₹ of the family's money sitting in the shared stocks, across both funds.
+      const inBoth = shared.reduce((t, r) => t + r.a * a.amount + r.b * b.amount, 0)
+      pairs.push({ a: a.name, b: b.name, overlap, common, shared, inBoth })
     }
   pairs.sort((x, y) => y.overlap - x.overlap)
 
   const asOfs = funds.map(f => f.asOf).filter(Boolean).sort()
+  const plain = funds.map(({ name, amount, asOf, stockShare }) => ({ name, amount, asOf, stockShare }))
   return {
-    funds: funds.map(({ name, amount, asOf, stockShare }) => ({ name, amount, asOf, stockShare })),
+    funds: plain,
     missing, noStocks, amount,
     stocks: stockList, sectors: sectorList, pairs,
+    ...groupAlike(plain, pairs),
     oldestAsOf: asOfs[0] || '',
   }
+}
+
+// groupAlike joins funds linked by pairs at or above CLUSTER_OVERLAP (so A~B
+// and B~C make one group of three), and picks out funds that share less
+// than DISTINCT_OVERLAP with every other fund.
+//   clusters  [{ funds: [{name, amount}], avg, max, amount }] strongest first
+//   distinct  [name]
+export function groupAlike(funds, pairs) {
+  const parent = new Map(funds.map(f => [f.name, f.name]))
+  const find = x => parent.get(x) === x ? x : (parent.set(x, find(parent.get(x))), parent.get(x))
+  for (const p of pairs) if (p.overlap >= CLUSTER_OVERLAP) parent.set(find(p.a), find(p.b))
+
+  const groups = new Map()
+  for (const f of funds) {
+    const root = find(f.name)
+    groups.set(root, [...(groups.get(root) || []), f])
+  }
+  const clusters = []
+  for (const g of groups.values()) {
+    if (g.length < 2) continue
+    const names = new Set(g.map(f => f.name))
+    const inside = pairs.filter(p => names.has(p.a) && names.has(p.b))
+    clusters.push({
+      funds: [...g].sort((x, y) => y.amount - x.amount),
+      avg: inside.reduce((t, p) => t + p.overlap, 0) / inside.length,
+      max: Math.max(...inside.map(p => p.overlap)),
+      amount: g.reduce((t, f) => t + f.amount, 0),
+    })
+  }
+  clusters.sort((x, y) => y.max - x.max)
+
+  const distinct = funds.length < 2 ? [] : funds
+    .filter(f => pairs.every(p => (p.a !== f.name && p.b !== f.name) || p.overlap < DISTINCT_OVERLAP))
+    .map(f => f.name)
+  return { clusters, distinct }
 }
