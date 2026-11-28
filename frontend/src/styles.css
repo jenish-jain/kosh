@@ -577,6 +577,40 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .shared-page .tbl tfoot td { border-top: 1.5px solid var(--ink); border-bottom: none; }
 .shared-foot { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-3); text-align: center; line-height: 1.6; }
 
+/* ── Investments: needs-attention strip ── */
+.attn { margin-bottom: 22px; }
+.attn-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.attn-item {
+  width: 100%; display: flex; align-items: flex-start; gap: 12px; text-align: left;
+  padding: 10px 14px; border-radius: var(--r); border: 1px solid var(--line);
+  background: var(--warn-soft); color: var(--ink); font: inherit; cursor: pointer;
+}
+.attn-item.neg { background: var(--neg-soft); }
+.attn-item:hover { border-color: var(--ink-3); }
+.attn-item > svg { margin-top: 3px; color: var(--ink-3); flex-shrink: 0; }
+.attn-mark {
+  width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; margin-top: 1px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 800; color: #fff; background: var(--warn);
+}
+.attn-item.neg .attn-mark { background: var(--neg); }
+.attn-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.attn-title { font-size: 13.5px; font-weight: 700; }
+.attn-detail { font-size: 12px; color: var(--ink-2); line-height: 1.5; overflow-wrap: anywhere; }
+
+/* ── Deposits: maturity ladder ── */
+.ladder { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ladder li { display: grid; grid-template-columns: 84px 1fr 72px; align-items: center; gap: 12px; }
+.ladder-label { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.ladder-track { height: 14px; }
+.ladder-bar { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--accent); }
+.ladder li.matured .ladder-label { color: var(--neg); font-weight: 700; }
+.ladder li.matured .ladder-bar { background: var(--neg); }
+.ladder-value { font-size: 12.5px; font-weight: 600; text-align: right; color: var(--ink); }
+@media (max-width: 768px) {
+  .ladder li { grid-template-columns: 70px 1fr 60px; gap: 8px; }
+}
+
 /* ── Mobile ── */
 @media (max-width: 768px) {
   /* ─ Sidebar → bottom tab bar ─ */

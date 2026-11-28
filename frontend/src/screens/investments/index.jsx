@@ -8,6 +8,7 @@ import { Icon } from '../../components/Icons.jsx'
 import UploadZone from '../../components/UploadZone.jsx'
 import { requestDriveAccessToken } from '../../data/driveAuth.js'
 import SummaryTiles from './SummaryTiles.jsx'
+import AttentionStrip from './AttentionStrip.jsx'
 import MFTable from './tables/MFTable.jsx'
 import StockTable from './tables/StockTable.jsx'
 import MetalTable from './tables/MetalTable.jsx'
@@ -94,6 +95,11 @@ export default function Investments({ data, memberId, showToast }) {
         data={data}
         memberId={memberId}
         tab={tab}
+        setTab={t => { setTab(t); setDirty({}) }}
+      />
+      <AttentionStrip
+        data={data}
+        memberId={memberId}
         setTab={t => { setTab(t); setDirty({}) }}
       />
       <EdRule />

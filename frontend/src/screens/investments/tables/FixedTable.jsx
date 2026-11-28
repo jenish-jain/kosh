@@ -7,6 +7,9 @@ import { memberOf } from '../../../data/aggregate.js'
 import { FIXED_URGENCY_DAYS } from '../../../data/constants.js'
 import { daysLeft, fmtCountdown } from '../countdown.js'
 import { useData } from '../../../data/context.jsx'
+import FixedByBank from './FixedByBank.jsx'
+import MaturityLadder from './MaturityLadder.jsx'
+import { depositInsuranceGaps } from '../attention.js'
 
 export default function FixedTable({ data, rows, all, showToast }) {
   const { remove } = useData()
@@ -38,8 +41,11 @@ export default function FixedTable({ data, rows, all, showToast }) {
         <tbody>
           {rows.map(r => {
             const dl     = daysLeft(r.matures)
-            const urgent = dl !== null && dl >= 0 && dl < FIXED_URGENCY_DAYS
-            const gain   = r.current_value - r.principal
+            const urgent  = dl !== null && dl >= 0 && dl < FIXED_URGENCY_DAYS
+            // A matured deposit needs action (renew / reinvest), so it gets
+            // the strongest signal — stronger than "maturing soon".
+            const matured = dl !== null && dl < 0
+            const gain    = r.current_value - r.principal
             return (
               <tr key={r.id}>
                 <td style={{ minWidth: 200 }}>
@@ -61,9 +67,13 @@ export default function FixedTable({ data, rows, all, showToast }) {
                 <td className="r num">{fmtINR(r.principal)}</td>
                 <td className="r">
                   <div className="num" style={{ fontWeight: 600, fontSize: 13 }}>{r.matures}</div>
-                  <div className="cell-sub" style={{ color: urgent ? 'var(--warn)' : undefined }}>
-                    {fmtCountdown(dl)}
-                  </div>
+                  {matured
+                    ? <span className="pill neg" style={{ marginTop: 3 }} title="Renew or reinvest this deposit">{fmtCountdown(dl)}</span>
+                    : (
+                      <div className="cell-sub" style={{ color: urgent ? 'var(--warn)' : undefined }}>
+                        {fmtCountdown(dl)}
+                      </div>
+                    )}
                 </td>
                 <td className="r">
                   <div className="num cell-strong">{fmtINR(r.current_value)}</div>
@@ -80,6 +90,8 @@ export default function FixedTable({ data, rows, all, showToast }) {
         </tbody>
       </table>
       <TotalsBar inv={inv} cur={cur} label={`${rows.length} deposit${rows.length !== 1 ? 's' : ''}`} curLabel="Value today" />
+      <FixedByBank rows={rows} gaps={depositInsuranceGaps(rows, data)} />
+      <MaturityLadder rows={rows} />
 
       {deleting && (
         <Modal title="Remove deposit?" onClose={() => setDeleting(null)} width={380}>
