@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { inRange, change, hasBreakdown, assetsOf } from './trend.js'
+import { inRange, change, hasBreakdown, assetsOf, byMonth } from './trend.js'
 
 const old = (month, value) => ({ month, value })
 const row = (month, mf, fixed, invested, loans = 0) =>
@@ -43,5 +43,13 @@ describe('hasBreakdown', () => {
     expect(hasBreakdown(old('Jan', 100))).toBe(false)
     expect(hasBreakdown(row('Jan', 10, 0, 0))).toBe(true)
     expect(assetsOf(row('Jan', 10, 5, 0))).toBe(15)
+  })
+})
+
+describe('byMonth', () => {
+  it('keeps the last row written for each month, in order', () => {
+    const h = [old('Jun 26', 1), old('Jun 26', 2), old('Jul 26', 3), old('Aug 26', 4), old('Aug 26', 5)]
+    expect(byMonth(h).map(r => [r.month, r.value])).toEqual([['Jun 26', 2], ['Jul 26', 3], ['Aug 26', 5]])
+    expect(byMonth(undefined)).toEqual([])
   })
 })

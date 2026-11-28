@@ -15,12 +15,24 @@ describe('NetWorthTrend', () => {
     expect(screen.getByRole('list', { name: 'Breakdown, Feb 26' })).toBeInTheDocument()
   })
 
-  it('explains total-only months and offers no class split for them alone', () => {
-    const { rerender } = render(<NetWorthTrend history={[old('Jan 26', 100000), row('Feb 26', 90000, 20000, 100000)]} />)
-    expect(screen.getByText(/recorded before Kosh split net worth by class/)).toBeInTheDocument()
-    expect(screen.queryByText(/put in/)).not.toBeInTheDocument()
-    rerender(<NetWorthTrend history={[old('Jan 26', 100000), old('Feb 26', 110000)]} />)
+  it('waits for two split months before drawing the split', () => {
+    render(<NetWorthTrend history={[old('Jan 26', 100000), row('Feb 26', 90000, 20000, 100000)]} />)
+    expect(screen.getByText(/starts from Feb 26 and appears once a second month/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'By class' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/put in/)).not.toBeInTheDocument()
+  })
+
+  it('draws loans below zero and explains the line', () => {
+    const r = (m, mf, loans) => ({ month: m, mf, invested: mf, loans, value: mf - loans })
+    render(<NetWorthTrend history={[r('Jan 26', 100000, 40000), r('Feb 26', 110000, 38000)]} />)
+    expect(screen.getByText(/the band below is what it owes/)).toBeInTheDocument()
+    expect(screen.getByText('Loans (below 0)')).toBeInTheDocument()
+  })
+
+  it('shows one point per month', () => {
+    render(<NetWorthTrend history={[old('Jan 26', 100), old('Feb 26', 50), old('Feb 26', 200)]} />)
+    expect(screen.getByText(/since Jan 26/)).toBeInTheDocument()
+    expect(screen.getByText('+₹100')).toBeInTheDocument()
   })
 
   it('remembers the range and says when it ignores the member filter', () => {

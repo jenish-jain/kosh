@@ -15,9 +15,18 @@ export const assetsOf = r => CLASSES.reduce((t, k) => t + (r[k] || 0), 0)
 // A row has a breakdown once any class or its cost was recorded.
 export const hasBreakdown = r => (r.invested || 0) > 0 || assetsOf(r) > 0
 
+// byMonth keeps one row per month: the last one written. Older sheets can
+// hold several rows for a month (written before the snapshot checked for
+// one, or added by hand).
+export function byMonth(history) {
+  const last = new Map()
+  ;(history || []).forEach((r, i) => last.set(r.month, i))
+  return (history || []).filter((r, i) => last.get(r.month) === i)
+}
+
 // The last N months plus the one before them, so "1Y" spans 12 changes.
 export function inRange(history, range) {
-  const rows = history || []
+  const rows = byMonth(history)
   const n = RANGES[range] ?? Infinity
   return n === Infinity ? rows : rows.slice(Math.max(0, rows.length - n - 1))
 }
