@@ -65,18 +65,18 @@
     {"id":"inc5","source":"Northcrest Systems","type":"Salary","period":"Aug 2026","gross":400000,"net":299600,"pf_deduction":14400,"tax_deduction":86000,"other_deductions":0,"notes":""}
   ],
   "history": [
-    {"month":"Jul 25","value":1718000},
-    {"month":"Aug 25","value":1763000},
-    {"month":"Sep 25","value":1738000},
-    {"month":"Oct 25","value":1808000},
-    {"month":"Nov 25","value":1853000},
-    {"month":"Dec 25","value":1896000},
-    {"month":"Jan 26","value":1953000},
-    {"month":"Feb 26","value":1908000},
-    {"month":"Mar 26","value":2018000},
-    {"month":"Apr 26","value":2093000},
-    {"month":"May 26","value":2153000},
-    {"month":"Jun 26","value":2233000}
+    {"month":"Jul 25","value":1718000,"mf":1173775,"stocks":157140,"fixed":346004,"nps":76227,"insurance":723110,"metals":86510,"loans":844767,"invested":2464158},
+    {"month":"Aug 25","value":1763000,"mf":1210759,"stocks":160820,"fixed":351722,"nps":78012,"insurance":740044,"metals":88536,"loans":866894,"invested":2521176},
+    {"month":"Sep 25","value":1738000,"mf":1199708,"stocks":158112,"fixed":343455,"nps":76698,"insurance":727583,"metals":87045,"loans":854601,"invested":2478006},
+    {"month":"Oct 25","value":1808000,"mf":1254357,"stocks":164038,"fixed":353895,"nps":79573,"insurance":754851,"metals":90307,"loans":889021,"invested":2570092},
+    {"month":"Nov 25","value":1853000,"mf":1292029,"stocks":167670,"fixed":359244,"nps":81335,"insurance":771564,"metals":92307,"loans":911148,"invested":2626150},
+    {"month":"Dec 25","value":1896000,"mf":1328578,"stocks":171102,"fixed":364060,"nps":82999,"insurance":787356,"metals":94196,"loans":932292,"invested":2678995},
+    {"month":"Jan 26","value":1953000,"mf":1375247,"stocks":175775,"fixed":371398,"nps":85267,"insurance":808863,"metals":96769,"loans":960320,"invested":2751197},
+    {"month":"Feb 26","value":1908000,"mf":1350098,"stocks":171268,"fixed":359336,"nps":83080,"insurance":788123,"metals":94288,"loans":938193,"invested":2679661},
+    {"month":"Mar 26","value":2018000,"mf":1434812,"stocks":180662,"fixed":376365,"nps":87637,"insurance":831348,"metals":99459,"loans":992281,"invested":2825535},
+    {"month":"Apr 26","value":2093000,"mf":1495233,"stocks":186880,"fixed":386549,"nps":90653,"insurance":859963,"metals":102882,"loans":1029160,"invested":2921610},
+    {"month":"May 26","value":2153000,"mf":1545358,"stocks":191730,"fixed":393737,"nps":93006,"insurance":882280,"metals":105552,"loans":1058663,"invested":2996172},
+    {"month":"Jun 26","value":2233000,"mf":1610270,"stocks":198330,"fixed":404352,"nps":96208,"insurance":912654,"metals":109186,"loans":1098000,"invested":3097969}
   ],
   "tax_recommendations": [
     {"id":"tr-seed-0","generated_date":"2026-06-15","fy":"FY 2026-27","regime":"old","category":"80C Gap","headline":"Top up ELSS by ₹1.35L to max out your 80C limit","suggested_amount":135000,"potential_tax_saving":40500,"rationale":"Your PF + life insurance premiums + ELSS cover only ~₹15K of the ₹1.5L 80C cap this FY. A lumpsum or SIP top-up into your existing ELSS fund closes the gap before March.","status":"actioned","superseded_by":""},

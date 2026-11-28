@@ -336,28 +336,44 @@ func loadOptional[T any](repo *store.Repository[T], pre map[string][][]interface
 }
 
 // maybeSnapshotHistory appends a History row for the current month if one
-// isn't already there, so the net-worth sparkline stays current without
-// manual monthly upkeep. No-op in dev mode or if net worth is still zero
-// (e.g. sheets not yet populated).
+// isn't already there, so the net-worth trend stays current without manual
+// monthly upkeep. A row for this month written before the per-class columns
+// existed is filled in once, so the breakdown starts this month rather than
+// next. No-op in dev mode or if net worth is still zero (e.g. sheets not yet
+// populated).
 func (h *Handler) maybeSnapshotHistory(t *tenant.Tenant, d *models.Data) {
 	if h.devData != nil {
 		return
 	}
 	month := time.Now().Format("Jan 06")
-	for _, row := range d.History {
-		if row.Month == month {
-			return
-		}
-	}
-	total := models.NetWorthTotal(d)
-	if total == 0 {
+	snap := models.Snapshot(d, month)
+	if snap.Value == 0 {
 		return
 	}
-	if _, err := t.Repos.History.Add(models.History{Month: month, Value: total}); err != nil {
+	for i, row := range d.History {
+		if row.Month != month {
+			continue
+		}
+		if row.Invested != 0 || row.MF != 0 || row.Fixed != 0 {
+			return // already has its breakdown
+		}
+		// Month is the row's first column, so it doubles as the row id.
+		if err := t.Repos.History.Update(month, map[string]any{
+			"invested": snap.Invested, "mf": snap.MF, "stocks": snap.Stocks, "fixed": snap.Fixed,
+			"nps": snap.NPS, "insurance": snap.Insurance, "metals": snap.Metals, "loans": snap.Loans,
+		}); err != nil {
+			log.Printf("⚠ History breakdown failed: %v", err)
+			return
+		}
+		snap.Value = row.Value // keep the month's recorded total
+		d.History[i] = snap
+		return
+	}
+	if _, err := t.Repos.History.Add(snap); err != nil {
 		log.Printf("⚠ History snapshot failed: %v", err)
 		return
 	}
-	d.History = append(d.History, models.History{Month: month, Value: total})
+	d.History = append(d.History, snap)
 }
 
 func parseConfig(m map[string]string) models.Config {
