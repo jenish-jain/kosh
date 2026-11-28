@@ -163,17 +163,50 @@ func columnLetter(i int) string {
 
 // ReadSheet returns all rows (including header) from a named sheet.
 func (c *Client) ReadSheet(name string) ([][]interface{}, error) {
-	resp, err := c.svc.Spreadsheets.Values.Get(c.spreadsheetID, name).Do()
+	resp, err := c.svc.Spreadsheets.Values.Get(c.spreadsheetID, name).
+		ValueRenderOption(valueRender).DateTimeRenderOption(dateRender).Do()
 	if err != nil {
 		return nil, fmt.Errorf("reading sheet %s: %w", name, err)
 	}
-	return resp.Values, nil
+	return NormalizeCells(resp.Values), nil
+}
+
+// Numbers are read unformatted: the formatted text depends on how wide a
+// column is, and Sheets shows a large number in a narrow column as
+// "1.52E+06", which loses precision. Dates keep their formatted text, which
+// is what every date field expects ("2026-11-01", "Nov 26").
+const (
+	valueRender = "UNFORMATTED_VALUE"
+	dateRender  = "FORMATTED_STRING"
+)
+
+// NormalizeCells turns unformatted cell values back into the plain strings
+// the rest of Kosh reads: numbers in full without an exponent (a 12-digit
+// PRAN stays "110012345678", not "1.10012345678e+11"), booleans as TRUE /
+// FALSE like their displayed text.
+func NormalizeCells(rows [][]interface{}) [][]interface{} {
+	for _, r := range rows {
+		for j, c := range r {
+			switch v := c.(type) {
+			case float64:
+				r[j] = strconv.FormatFloat(v, 'f', -1, 64)
+			case bool:
+				if v {
+					r[j] = "TRUE"
+				} else {
+					r[j] = "FALSE"
+				}
+			}
+		}
+	}
+	return rows
 }
 
 // ReadSheets reads several tabs in one values.batchGet round trip.
 // Implements store.BatchReader.
 func (c *Client) ReadSheets(names []string) (map[string][][]interface{}, error) {
-	resp, err := c.svc.Spreadsheets.Values.BatchGet(c.spreadsheetID).Ranges(names...).Do()
+	resp, err := c.svc.Spreadsheets.Values.BatchGet(c.spreadsheetID).Ranges(names...).
+		ValueRenderOption(valueRender).DateTimeRenderOption(dateRender).Do()
 	if err != nil {
 		return nil, fmt.Errorf("batch-reading sheets: %w", err)
 	}
@@ -182,7 +215,7 @@ func (c *Client) ReadSheets(names []string) (map[string][][]interface{}, error) 
 	}
 	out := make(map[string][][]interface{}, len(names))
 	for i, vr := range resp.ValueRanges {
-		out[names[i]] = vr.Values // responses come back in request order
+		out[names[i]] = NormalizeCells(vr.Values) // responses come back in request order
 	}
 	return out, nil
 }
