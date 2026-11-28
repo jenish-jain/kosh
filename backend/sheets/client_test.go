@@ -318,3 +318,33 @@ func TestEnvOrDefault_EnvOverridesNonEmptyDefault(t *testing.T) {
 		t.Errorf("expected %q, got %q", "winner", got)
 	}
 }
+
+// ── MissingHeaderColumns ──────────────────────────────────────────────────────
+
+func TestMissingHeaderColumns(t *testing.T) {
+	want := []string{"month", "value", "invested", "mf"}
+	cases := []struct {
+		name string
+		have []interface{}
+		out  []string
+	}{
+		{"older header gets the new columns", []interface{}{"month", "value"}, []string{"invested", "mf"}},
+		{"complete header needs nothing", []interface{}{"month", "value", "invested", "mf"}, nil},
+		{"rearranged header is left alone", []interface{}{"value", "month"}, nil},
+		{"renamed column is left alone", []interface{}{"month", "net worth"}, nil},
+		{"stray spaces still match", []interface{}{" month", "value "}, []string{"invested", "mf"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := sheets.MissingHeaderColumns(c.have, want)
+			if len(got) != len(c.out) {
+				t.Fatalf("got %v, want %v", got, c.out)
+			}
+			for i := range got {
+				if got[i] != c.out[i] {
+					t.Fatalf("got %v, want %v", got, c.out)
+				}
+			}
+		})
+	}
+}
