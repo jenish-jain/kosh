@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { fundOverlap, overlapOf, shortFund } from './overlap.js'
+import { fundOverlap, groupAlike, overlapOf, shortFund } from './overlap.js'
 
 const H = (isin, name, sector, weight, kind = 'equity') => ({ isin, name, sector, weight, kind })
 
@@ -65,6 +65,8 @@ describe('fundOverlap', () => {
 
   it('tidies names only one AMC shouts', () => {
     expect(v.stocks.find(s => s.isin === 'INE4').name).toBe('Reliance Industries Ltd')
+    const itc = fundOverlap(mf, [{ fund: 'Alpha Flexi Cap Fund', holdings: [H('INE7', 'ITC LIMITED', 'FMCG', 0.1)] }])
+    expect(itc.stocks[0].name).toBe('ITC Limited')
   })
 
   it('counts foreign stocks but not arbitrage positions', () => {
@@ -78,10 +80,14 @@ describe('fundOverlap', () => {
     expect(v.sectors[0].sector).toBe('Banks')
   })
 
-  it('scores each pair of funds', () => {
+  it('scores each pair of funds and lists what they share', () => {
     expect(v.pairs).toHaveLength(1)
-    expect(v.pairs[0].common).toBe(2)
-    expect(v.pairs[0].overlap).toBeCloseTo(0.10 + 0.08)
+    const p = v.pairs[0]
+    expect(p.common).toBe(2)
+    expect(p.overlap).toBeCloseTo(0.10 + 0.08)
+    expect(p.shared.map(r => [r.isin, r.a, r.b])).toEqual([['INE1', 0.10, 0.12], ['INE2', 0.08, 0.09]])
+    expect(p.shared[0].name).toBe('HDFC Bank Limited')
+    expect(p.inBoth).toBeCloseTo(200000 * 0.18 + 100000 * 0.21)
   })
 
   it('reports the stalest portfolio date', () => {
@@ -112,5 +118,33 @@ describe('shortFund', () => {
     expect(shortFund('Parag Parikh Flexi Cap Fund Direct Growth')).toBe('Parag Parikh Flexi Cap')
     expect(shortFund('HDFC Nifty 50 Index Fund - Direct Plan - Growth Option')).toBe('HDFC Nifty 50 Index')
     expect(shortFund('Fund')).toBe('Fund')
+  })
+})
+
+describe('groupAlike', () => {
+  const f = (name, amount) => ({ name, amount })
+  const P = (a, b, overlap) => ({ a, b, overlap })
+  const funds = [f('A', 100), f('B', 300), f('C', 50), f('D', 80), f('E', 10)]
+  const pairs = [
+    P('A', 'B', 0.6), P('B', 'C', 0.45), P('A', 'C', 0.3),
+    P('A', 'D', 0.2), P('B', 'D', 0.1), P('C', 'D', 0.1),
+    P('A', 'E', 0.05), P('B', 'E', 0.1), P('C', 'E', 0.0), P('D', 'E', 0.12),
+  ]
+  const { clusters, distinct } = groupAlike(funds, pairs)
+
+  it('chains funds linked at 40%+ into one group', () => {
+    expect(clusters).toHaveLength(1)
+    expect(clusters[0].funds.map(x => x.name)).toEqual(['B', 'A', 'C'])
+    expect(clusters[0].max).toBeCloseTo(0.6)
+    expect(clusters[0].avg).toBeCloseTo((0.6 + 0.45 + 0.3) / 3)
+    expect(clusters[0].amount).toBe(450)
+  })
+
+  it('names funds that share under 15% with every other', () => {
+    expect(distinct).toEqual(['E'])
+  })
+
+  it('needs two funds before anything is distinct', () => {
+    expect(groupAlike([f('A', 1)], []).distinct).toEqual([])
   })
 })
