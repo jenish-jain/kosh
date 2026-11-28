@@ -20,6 +20,10 @@ type Repositories struct {
 	TaxRecommendations *Repository[models.TaxRecommendation]
 	TaxRules           *Repository[models.TaxRuleSet]
 
+	// FundHoldings is written only by the holdings import CLI, so it's not
+	// in Registry either: nothing in the browser edits it.
+	FundHoldings *Repository[models.FundHoldings]
+
 	// Family-share tabs. Deliberately absent from Registry: the generic
 	// /api/{sheet} mutation routes must never be able to read or write share
 	// secrets — only the share handler touches these.
@@ -48,6 +52,7 @@ func NewRepositories(api SheetsAPI) *Repositories {
 
 		TaxRecommendations: NewRepository[models.TaxRecommendation](api, "TaxRecommendations"),
 		TaxRules:           NewRepository[models.TaxRuleSet](api, "TaxRules"),
+		FundHoldings:       NewRepository[models.FundHoldings](api, "FundHoldings"),
 
 		Shares:      NewRepository[models.ShareRecipient](api, "Shares"),
 		ShareAccess: NewRepository[models.ShareAccess](api, "ShareAccess"),

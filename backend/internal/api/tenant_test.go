@@ -20,7 +20,7 @@ func liveTenant(t *testing.T, id, memberName string) (*tenant.Tenant, *store.Fak
 	t.Helper()
 	fake := store.NewFakeSheetsAPI()
 	tn := tenant.New(id, fake)
-	for _, r := range tn.Repos.Registry {
+	for _, r := range append(registryRepos(tn), tn.Repos.FundHoldings) {
 		header := make([]interface{}, len(r.Columns()))
 		for i, c := range r.Columns() {
 			header[i] = c
@@ -30,6 +30,14 @@ func liveTenant(t *testing.T, id, memberName string) (*tenant.Tenant, *store.Fak
 	fake.Data["Config"] = [][]interface{}{{"key", "value"}, {"regime", "new"}}
 	fake.Data["Members"] = append(fake.Data["Members"], []interface{}{"m1", memberName})
 	return tn, fake
+}
+
+func registryRepos(tn *tenant.Tenant) []store.AnyRepository {
+	var out []store.AnyRepository
+	for _, r := range tn.Repos.Registry {
+		out = append(out, r)
+	}
+	return out
 }
 
 func getData(t *testing.T, h *api.Handler, req *http.Request) (int, models.Data) {
@@ -60,6 +68,46 @@ func TestGetData_Live_ReadsAllTabsInOneBatch(t *testing.T) {
 	}
 	if fake.Calls != 1 {
 		t.Errorf("want 1 batched read, got %d read calls", fake.Calls)
+	}
+}
+
+// A spreadsheet created before the FundHoldings tab existed (hosted
+// households aren't re-provisioned) costs one retried batch, not a read per
+// tab, and still loads.
+func TestGetData_Live_MissingOptionalTabRetriesBatch(t *testing.T) {
+	tn, fake := liveTenant(t, "default", "Asha")
+	delete(fake.Data, "FundHoldings")
+	h := api.NewHandler(tenant.Single(tn), false, notDemo)
+
+	code, d := getData(t, h, httptest.NewRequest(http.MethodGet, "/api/data", nil))
+	if code != http.StatusOK {
+		t.Fatalf("status %d", code)
+	}
+	if len(d.Members) != 1 || d.FundHoldings != nil {
+		t.Fatalf("unexpected data: members=%+v fund_holdings=%+v", d.Members, d.FundHoldings)
+	}
+	if fake.Calls != 2 {
+		t.Errorf("want 2 batched reads, got %d read calls", fake.Calls)
+	}
+}
+
+// Imported holdings come back decoded from their compact sheet cell.
+func TestGetData_Live_DecodesFundHoldings(t *testing.T) {
+	tn, fake := liveTenant(t, "default", "Asha")
+	fake.Data["FundHoldings"] = append(fake.Data["FundHoldings"], []interface{}{
+		"fh-1", "Axis Focused Fund", "Axis Focused Fund", "Axis", "2026-10-31", "",
+		`[["INE090A01021","ICICI Bank Limited","Banks",0.0863,"e"]]`, "2026-11-28",
+	})
+	h := api.NewHandler(tenant.Single(tn), false, notDemo)
+
+	_, d := getData(t, h, httptest.NewRequest(http.MethodGet, "/api/data", nil))
+	if len(d.FundHoldings) != 1 {
+		t.Fatalf("fund_holdings = %+v", d.FundHoldings)
+	}
+	f := d.FundHoldings[0]
+	if f.Fund != "Axis Focused Fund" || f.AsOf != "2026-10-31" || len(f.Holdings) != 1 ||
+		f.Holdings[0].ISIN != "INE090A01021" || f.Holdings[0].Weight != 0.0863 || f.Holdings[0].Kind != "equity" {
+		t.Errorf("decoded = %+v", f)
 	}
 }
 

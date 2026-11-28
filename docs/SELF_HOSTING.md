@@ -434,6 +434,32 @@ This needs:
 Without `ANTHROPIC_API_KEY`, the upload feature is simply unavailable — the
 rest of the app works normally.
 
+### Fund overlap (optional)
+
+Investments → Mutual Funds shows which funds hold the same stocks and your
+combined exposure per stock and sector. It needs each fund's monthly
+portfolio disclosure — the Excel file every AMC publishes — imported into a
+`FundHoldings` tab (Kosh creates the tab; one row per fund). From
+`backend/`:
+
+```bash
+go run ./cmd/holdings status        # funds, and when each portfolio was imported
+go run ./cmd/holdings import --dry-run \
+  --fund "Parag Parikh Flexi Cap Fund Direct Growth" \
+  --scheme "Parag Parikh Flexi Cap Fund" --file PPFCF.xlsx
+```
+
+`--fund` is the fund's name exactly as in the MF tab; `--scheme` is the
+AMC's name for it, used to pick the right sheet when one workbook covers
+every scheme. Check the printed summary, then drop `--dry-run` to save.
+Importing again replaces that fund's portfolio, so re-run it monthly. No AI
+or third-party service is involved: the file is parsed locally.
+
+In Claude Code, `/kosh-holdings` does the whole loop — finds each fund's
+file on its AMC's site (recipes in
+`.claude/skills/kosh-holdings/references/amcs.md`), dry-runs it, and imports
+after you confirm.
+
 ---
 
 ## 7. Deploying

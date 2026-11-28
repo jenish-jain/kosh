@@ -596,6 +596,44 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .attn-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
 .tab-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-left: 5px; vertical-align: 2px; background: var(--warn); }
 .tab-dot.neg { background: var(--neg); }
+
+/* ── Investments: fund overlap (under the mutual fund table) ── */
+.ovl { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--line); }
+.ovl-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.seg.seg-sm button { padding: 4px 10px; font-size: 12px; }
+.ovl-sub { margin: 0 0 18px; font-size: 13px; color: var(--ink-2); }
+.ovl-empty { margin: 6px 0 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.55; max-width: 640px; }
+.ovl-empty code, .ovl-note code { font-size: 12.5px; background: var(--surface-2); padding: 1px 5px; border-radius: 3px; }
+.ovl-warn { color: var(--warn); font-weight: 600; }
+.ovl-block { margin-bottom: 22px; min-width: 0; }
+.ovl-title { font-weight: 700; font-size: 14px; margin-bottom: 10px; }
+.ovl-note { margin: 8px 0 0; font-size: 12.5px; color: var(--ink-3); line-height: 1.5; }
+.ovl-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 28px; }
+.ovl-pairs, .ovl-sectors { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ovl-pairs li {
+  display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(80px, 1fr) 128px; align-items: center; gap: 14px;
+  padding-bottom: 10px; border-bottom: 1px solid var(--line-2);
+}
+.ovl-pairs li.ovl-none { display: block; color: var(--ink-3); font-size: 13px; }
+.ovl-pair-names { font-size: 13.5px; font-weight: 600; min-width: 0; }
+.ovl-amp { color: var(--ink-3); font-weight: 400; margin: 0 6px; }
+.ovl-pair-num { text-align: right; font-size: 12px; color: var(--ink-3); display: flex; flex-direction: column; align-items: flex-end; white-space: nowrap; }
+.ovl-pair-num strong { font-size: 15px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ovl-pair-num strong.ovl-warn { color: var(--warn); }
+.ovl-bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.ovl-bar span { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.ovl-bar span.high { background: var(--warn); }
+.ovl-sector-row { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; margin-bottom: 4px; }
+.ovl-sector-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ovl-sector-row .num { color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ovl-sector-row .num strong { color: var(--ink); }
+@media (max-width: 768px) {
+  .ovl-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .ovl-pairs li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 8px; }
+  .ovl-pairs li .ovl-bar { grid-column: 1 / -1; grid-row: 2; }
+  .seg.seg-sm { width: auto; }
+  .seg.seg-sm::after { display: none; }
+}
 .attn-item {
   width: 100%; display: flex; align-items: flex-start; gap: 12px; text-align: left;
   padding: 10px 14px; border-radius: var(--r); border: 1px solid var(--line);

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"kosh/internal/holdings"
 	"kosh/internal/metalrates"
 	"kosh/internal/models"
 	"kosh/internal/store"
@@ -38,6 +39,7 @@ func (h *Handler) SetMetalRates(rates func() *models.MetalRates) {
 // cached sample data.
 func (h *Handler) computeDerived(d *models.Data) {
 	models.ComputeFixedValues(d.Fixed)
+	decodeFundHoldings(d)
 	if h.rates == nil {
 		return
 	}
@@ -165,6 +167,28 @@ func (h *Handler) GetData(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, d)
 }
 
+// decodeFundHoldings unpacks each fund's holdings cell. Sample data already
+// carries them decoded, so rows with Holdings set are left alone. d's slice
+// is replaced rather than written through, as d may share it with cached
+// sample data.
+func decodeFundHoldings(d *models.Data) {
+	if len(d.FundHoldings) == 0 {
+		return
+	}
+	out := make([]models.FundHoldings, len(d.FundHoldings))
+	for i, f := range d.FundHoldings {
+		if f.Holdings == nil && f.HoldingsJSON != "" {
+			hs, err := holdings.Decode(f.HoldingsJSON)
+			if err != nil {
+				log.Printf("⚠ fund holdings for %q: %v", f.Fund, err)
+			}
+			f.Holdings = hs
+		}
+		out[i] = f
+	}
+	d.FundHoldings = out
+}
+
 // sampleCopy shallow-copies cached sample data so computeDerived's in-place
 // writes (Fixed values, live metal rates) never touch the shared cache.
 func sampleCopy(src *models.Data) *models.Data {
@@ -186,7 +210,7 @@ func (h *Handler) fetchFromRepos(t *tenant.Tenant) (*models.Data, error) {
 		repos.Fixed.Sheet(), repos.Insurance.Sheet(), repos.Loans.Sheet(), repos.NPS.Sheet(),
 		repos.SIPs.Sheet(), repos.Lumpsums.Sheet(), repos.History.Sheet(), repos.Income.Sheet(),
 		repos.TaxRecommendations.Sheet(), repos.TaxRules.Sheet(), configSheet,
-	})
+	}, []string{repos.FundHoldings.Sheet()})
 	if err != nil {
 		return nil, err
 	}
@@ -208,6 +232,7 @@ func (h *Handler) fetchFromRepos(t *tenant.Tenant) (*models.Data, error) {
 		Income:             load(repos.Income, pre),
 		TaxRecommendations: load(repos.TaxRecommendations, pre),
 		TaxRules:           load(repos.TaxRules, pre),
+		FundHoldings:       loadOptional(repos.FundHoldings, pre),
 	}
 
 	// Config is a key-value sheet with no typed repository.
@@ -236,26 +261,44 @@ func (h *Handler) fetchFromRepos(t *tenant.Tenant) (*models.Data, error) {
 
 const configSheet = "Config"
 
-// prefetch batch-reads names if t's backend supports it. A nil result (no
-// batch support, or the batch failed — e.g. one tab is missing) makes load
-// fall back to per-tab reads, which tolerate a single missing tab. A
-// tenant.HTTPError means the whole spreadsheet is unreachable and is
+// prefetch batch-reads names and optional if t's backend supports it. A nil
+// result (no batch support, or the batch failed — e.g. one tab is missing)
+// makes load fall back to per-tab reads, which tolerate a single missing
+// tab. A tenant.HTTPError means the whole spreadsheet is unreachable and is
 // returned instead.
-func prefetch(t *tenant.Tenant, names []string) (map[string][][]interface{}, error) {
+//
+// optional tabs are ones a spreadsheet may predate (hosted households are
+// provisioned once, at sign-up): if the batch fails it's retried once
+// without them, so an older sheet costs two reads rather than one per tab.
+func prefetch(t *tenant.Tenant, names, optional []string) (map[string][][]interface{}, error) {
 	br, ok := t.API.(store.BatchReader)
 	if !ok {
 		return nil, nil
 	}
-	rows, err := br.ReadSheets(names)
+	rows, err := br.ReadSheets(append(append([]string(nil), names...), optional...))
+	if err != nil && len(optional) > 0 && !isHTTPError(err) {
+		rows, err = br.ReadSheets(names)
+		if err == nil {
+			rows[optionalMissing] = nil
+		}
+	}
 	if err != nil {
-		var he tenant.HTTPError
-		if errors.As(err, &he) {
+		if isHTTPError(err) {
 			return nil, err
 		}
 		log.Printf("⚠  batch read failed, falling back to per-tab reads: %v", err)
 		return nil, nil
 	}
 	return rows, nil
+}
+
+// optionalMissing marks a prefetch that succeeded only without its optional
+// tabs, so loadOptional knows not to re-read them one by one.
+const optionalMissing = "\x00optional-missing"
+
+func isHTTPError(err error) bool {
+	var he tenant.HTTPError
+	return errors.As(err, &he)
 }
 
 // writeTenantError responds with a tenant.HTTPError's own status, else 500.
@@ -278,6 +321,18 @@ func load[T any](repo *store.Repository[T], pre map[string][][]interface{}) []T 
 		log.Printf("⚠  sheet %q unavailable: %v", repo.Sheet(), err)
 	}
 	return rows
+}
+
+// loadOptional is load for a tab older spreadsheets may not have: when the
+// batch read already showed it missing, it's treated as empty instead of
+// being read on its own.
+func loadOptional[T any](repo *store.Repository[T], pre map[string][][]interface{}) []T {
+	if _, missing := pre[optionalMissing]; missing {
+		if _, ok := pre[repo.Sheet()]; !ok {
+			return nil
+		}
+	}
+	return load(repo, pre)
 }
 
 // maybeSnapshotHistory appends a History row for the current month if one

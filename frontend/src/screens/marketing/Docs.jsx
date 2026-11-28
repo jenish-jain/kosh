@@ -11,6 +11,7 @@ const SECTIONS = [
   { id: 'family-sharing', label: 'Sharing with family' },
   { id: 'ai', label: 'AI features' },
   { id: 'metal-rates', label: 'Gold & silver rates' },
+  { id: 'fund-overlap', label: 'Fund overlap' },
   { id: 'deploying', label: 'Deploying' },
 ]
 
@@ -148,6 +149,24 @@ ALLOWED_EMAILS=you@gmail.com,partner@gmail.com`}</Code>
           </p>
           <Code>{'LIVE_METAL_RATES=false'}</Code>
           <p>If IBJA can't be reached, the sheet's <code>today_price</code> is used instead.</p>
+        </Section>
+
+        <Section id="fund-overlap" title="Fund overlap">
+          <p>
+            Under the mutual fund table, Kosh shows which of your funds hold the same stocks, and what you
+            really own once every fund is looked through to its stocks and sectors — weighed by current
+            value or by monthly SIP. It works from each fund's monthly portfolio, which every AMC publishes
+            as an Excel file. Download one and import it, from the <code>backend/</code> folder:
+          </p>
+          <Code>{`go run ./cmd/holdings status            # which funds need a portfolio
+go run ./cmd/holdings import --dry-run \\
+  --fund "Parag Parikh Flexi Cap Fund Direct Growth" \\
+  --scheme "Parag Parikh Flexi Cap Fund" --file PPFCF.xlsx`}</Code>
+          <p>
+            Drop <code>--dry-run</code> to save it. With Claude Code, <code>/kosh-holdings</code> finds and
+            downloads the files for you (recipes for PPFAS, Quant, HDFC, Tata, Nippon India, PGIM India
+            and Axis) and imports them after you confirm. Self-hosted only for now; repeat monthly.
+          </p>
         </Section>
 
         <Section id="deploying" title="Deploying">

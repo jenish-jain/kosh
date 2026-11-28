@@ -19,6 +19,10 @@ type Data struct {
 	TaxRecommendations []TaxRecommendation `json:"tax_recommendations"`
 	TaxRules           []TaxRuleSet        `json:"tax_rules"`
 
+	// FundHoldings are mutual funds' published monthly portfolios, used for
+	// the fund-overlap view. Imported by `go run ./cmd/holdings import`.
+	FundHoldings []FundHoldings `json:"fund_holdings"`
+
 	// MetalRates is set when Metals' TodayPrice was replaced by live rates.
 	MetalRates *MetalRates `json:"metal_rates,omitempty"`
 }
@@ -185,6 +189,35 @@ type TaxRecommendation struct {
 	Rationale          string  `json:"rationale"              sheet:"rationale"`
 	Status             string  `json:"status"                 sheet:"status"` // "new" | "actioned" | "dismissed"
 	SupersededBy       string  `json:"superseded_by"          sheet:"superseded_by"`
+}
+
+// FundHoldings is one fund's monthly portfolio disclosure, one sheet row
+// per fund. Fund matches an MFRow.Name. The holdings themselves are stored
+// as compact JSON in a single cell (see holdings.Encode) so importing a fund
+// is one row write, not one per stock; Holdings is decoded from it on read.
+type FundHoldings struct {
+	ID           string    `json:"id"       sheet:"id"`
+	Fund         string    `json:"fund"     sheet:"fund"`   // MFRow.Name this portfolio belongs to
+	Scheme       string    `json:"scheme"   sheet:"scheme"` // scheme name as the AMC publishes it
+	AMC          string    `json:"amc"      sheet:"amc"`
+	AsOf         string    `json:"as_of"    sheet:"as_of"` // portfolio date, YYYY-MM-DD
+	Source       string    `json:"source"   sheet:"source"`
+	HoldingsJSON string    `json:"-"        sheet:"holdings"`
+	Updated      string    `json:"updated"  sheet:"updated"` // YYYY-MM-DD
+	Holdings     []Holding `json:"holdings"`
+}
+
+// Holding is one security in a fund's portfolio. Weight is a fraction of
+// the fund's net assets (0.0749 = 7.49%). Kind is the portfolio section:
+// "equity" (Indian listed), "foreign", "reit" or "hedged" (arbitrage
+// positions, which aren't real stock exposure). Debt and cash rows aren't
+// kept.
+type Holding struct {
+	ISIN   string  `json:"isin"`
+	Name   string  `json:"name"`
+	Sector string  `json:"sector"`
+	Weight float64 `json:"weight"`
+	Kind   string  `json:"kind"`
 }
 
 // Config is read via parseConfig from a key-value sheet — no sheet tags needed.
