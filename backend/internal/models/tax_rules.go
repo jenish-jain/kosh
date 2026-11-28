@@ -37,6 +37,9 @@ type TaxRules struct {
 	Surcharge       []SurchargeBand `json:"surcharge"`
 	CessRate        float64         `json:"cessRate"`
 	DeductionCaps   DeductionCaps   `json:"deductionCaps"`
+	// CapitalGains overrides the rates the after-tax returns use; absent
+	// (as in every row written before Nov 2026) means DefaultCapitalGains.
+	CapitalGains *CapitalGainsRules `json:"capitalGains,omitempty"`
 }
 
 // SlabBand is one income-tax slab, keyed on TAXABLE income. Upto is this
