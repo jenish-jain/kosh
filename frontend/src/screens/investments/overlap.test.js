@@ -65,6 +65,8 @@ describe('fundOverlap', () => {
 
   it('tidies names only one AMC shouts', () => {
     expect(v.stocks.find(s => s.isin === 'INE4').name).toBe('Reliance Industries Ltd')
+    const itc = fundOverlap(mf, [{ fund: 'Alpha Flexi Cap Fund', holdings: [H('INE7', 'ITC LIMITED', 'FMCG', 0.1)] }])
+    expect(itc.stocks[0].name).toBe('ITC Limited')
   })
 
   it('counts foreign stocks but not arbitrage positions', () => {
