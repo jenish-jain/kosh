@@ -9,8 +9,8 @@ const MODE_KEY = 'kosh.trend.mode'
 const read = (k, ok, fallback) => { try { const v = localStorage.getItem(k); return ok.includes(v) ? v : fallback } catch { return fallback } }
 const write = (k, v) => { try { localStorage.setItem(k, v) } catch { /* storage blocked */ } }
 
-// Months recorded before the per-class columns existed: a neutral band.
-const TOTAL_ONLY = 'var(--line)'
+// Loans, drawn below zero.
+const LOANS = 'color-mix(in srgb, var(--neg) 45%, var(--surface))'
 const signed = v => (v >= 0 ? '+' : '−') + fmtCompact(Math.abs(v))
 
 // Net worth over time, on the Dashboard. "By class" stacks what each asset
@@ -35,48 +35,54 @@ export default function NetWorthTrend({ history, memberScoped }) {
   const rows = inRange(history, range)
   if (rows.length < 2) return null
   const c = change(rows)
-  const anyBreakdown = rows.some(hasBreakdown)
-  const byClass = mode === 'class' && anyBreakdown
-  const latest = rows[rows.length - 1]
+  // The class split needs two months that have it; until then (and in
+  // Total mode) the chart is the net-worth line alone. Total-only months
+  // are left out of the split rather than drawn as a different series.
+  const split = rows.filter(hasBreakdown)
+  const canSplit = split.length >= 2
+  const byClass = mode === 'class' && canSplit
+  const pts = byClass ? split : rows
+  const latest = pts[pts.length - 1]
 
-  // Geometry. The y-axis starts at 0 when stacking (areas must sit on the
-  // baseline), and hugs the data for the plain line.
+  // Geometry. Stacked: what's owned stacks up from 0, loans hang below it,
+  // and the net-worth line (owned − owed) sits between. Line alone: the
+  // axis hugs the data.
   const H = 200, pad = { l: 44, r: 10, t: 10, b: 24 }
   const iw = Math.max(w - pad.l - pad.r, 40), ih = H - pad.t - pad.b
-  const tops = rows.map(r => byClass ? Math.max(hasBreakdown(r) ? assetsOf(r) : r.value, r.value) : r.value)
-  const vals = rows.map(r => r.value)
-  const max = Math.max(...tops) * 1.04
-  const min = byClass ? 0 : Math.min(...vals) * 0.97
-  const x = i => pad.l + (i / (rows.length - 1)) * iw
+  const vals = pts.map(r => r.value)
+  const loans = byClass ? Math.max(0, ...pts.map(r => r.loans || 0)) : 0
+  const max = (byClass ? Math.max(...pts.map(assetsOf), ...vals) : Math.max(...vals)) * 1.04
+  const min = byClass ? -loans * 1.04 : Math.min(...vals) * 0.97
+  const x = i => pad.l + (i / (pts.length - 1)) * iw
   const y = v => pad.t + ih - ((v - min) / (max - min || 1)) * ih
-  const ticks = [min, min + (max - min) / 2, max]
+  const ticks = byClass && loans > 0 ? [min, 0, max] : [min, min + (max - min) / 2, max]
   // Month labels every `step` months, roughly 70px apart, always the last
   // one, and never one crowding it.
-  const step = Math.max(1, Math.ceil(rows.length / Math.max(2, Math.floor(iw / 70))))
-  const last = rows.length - 1
+  const step = Math.max(1, Math.ceil(pts.length / Math.max(2, Math.floor(iw / 70))))
+  const last = pts.length - 1
   const showTick = i => i === last || (i % step === 0 && last - i >= step * 0.75)
 
-  // Stacked bands, bottom-up in ED order; total-only months fill to net worth.
+  // Stacked bands, bottom-up in ED order, then loans below zero.
   const bands = []
   if (byClass) {
-    const base = rows.map(() => 0)
+    const base = pts.map(() => 0)
     for (const k of CLASSES) {
-      if (!rows.some(r => hasBreakdown(r) && (r[k] || 0) > 0)) continue
+      if (!pts.some(r => (r[k] || 0) > 0)) continue
       const lo = base.slice()
-      rows.forEach((r, i) => { if (hasBreakdown(r)) base[i] += r[k] || 0 })
-      bands.push({ k, d: area(rows, i => lo[i], i => base[i], x, y) })
+      pts.forEach((r, i) => { base[i] += r[k] || 0 })
+      bands.push({ k, d: area(pts, i => lo[i], i => base[i], x, y) })
     }
-    if (rows.some(r => !hasBreakdown(r)))
-      bands.unshift({ k: 'old', d: area(rows, () => 0, i => hasBreakdown(rows[i]) ? 0 : rows[i].value, x, y) })
+    if (loans > 0) bands.push({ k: 'loans', d: area(pts, i => -(pts[i].loans || 0), () => 0, x, y) })
   }
-  const line = rows.map((r, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(r.value).toFixed(1)}`).join(' ')
+  const line = pts.map((r, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(r.value).toFixed(1)}`).join(' ')
+  const pendingSplit = mode === 'class' && !canSplit && split.length === 1
 
   const onMove = e => {
     const box = e.currentTarget.getBoundingClientRect()
     const px = (e.clientX - box.left) * (w / box.width)
-    setHover(Math.max(0, Math.min(rows.length - 1, Math.round(((px - pad.l) / iw) * (rows.length - 1)))))
+    setHover(Math.max(0, Math.min(pts.length - 1, Math.round(((px - pad.l) / iw) * (pts.length - 1)))))
   }
-  const hv = hover != null ? rows[hover] : null
+  const hv = hover != null ? pts[hover] : null
   const legendRow = hv && hasBreakdown(hv) ? hv : (hasBreakdown(latest) ? latest : null)
 
   const pick = (k, v, set) => { set(v); write(k, v) }
@@ -104,7 +110,7 @@ export default function NetWorthTrend({ history, memberScoped }) {
               <button key={k} className={range === k ? 'active' : ''} onClick={() => pick(RANGE_KEY, k, setRange)}>{k}</button>
             ))}
           </div>
-          {anyBreakdown && (
+          {canSplit && (
             <div className="seg seg-sm" role="group" aria-label="Show">
               <button className={mode === 'class' ? 'active' : ''} onClick={() => pick(MODE_KEY, 'class', setMode)}>By class</button>
               <button className={mode === 'total' ? 'active' : ''} onClick={() => pick(MODE_KEY, 'total', setMode)}>Total</button>
@@ -116,7 +122,7 @@ export default function NetWorthTrend({ history, memberScoped }) {
       <div className="nwt-body">
         <div ref={ref} className="nwt-plot">
           <svg width="100%" height={H} viewBox={`0 0 ${w} ${H}`} preserveAspectRatio="none" role="img"
-            aria-label={`Net worth from ${fmtCompact(rows[0].value)} in ${rows[0].month} to ${fmtCompact(latest.value)} in ${latest.month}`}
+            aria-label={`Net worth from ${fmtCompact(pts[0].value)} in ${pts[0].month} to ${fmtCompact(latest.value)} in ${latest.month}`}
             onMouseMove={onMove} onMouseLeave={() => setHover(null)}>
             {ticks.map((t, i) => (
               <g key={i}>
@@ -125,19 +131,19 @@ export default function NetWorthTrend({ history, memberScoped }) {
               </g>
             ))}
             {bands.map(b => (
-              <path key={b.k} d={b.d} fill={b.k === 'old' ? TOTAL_ONLY : ED_COL[b.k]} stroke="var(--bg)" strokeWidth="1" />
+              <path key={b.k} d={b.d} fill={b.k === 'loans' ? LOANS : ED_COL[b.k]} stroke="var(--bg)" strokeWidth="1" />
             ))}
-            {!byClass && <path d={`${line} L${x(rows.length - 1)} ${pad.t + ih} L${x(0)} ${pad.t + ih} Z`} fill="var(--accent)" opacity=".1" />}
-            <path d={line} fill="none" stroke={byClass ? 'var(--ink)' : 'var(--accent)'} strokeWidth="2" strokeLinejoin="round"
-              strokeDasharray={byClass ? '4 3' : undefined} />
-            {rows.map((r, i) => showTick(i) && (
+            {!byClass && <path d={`${line} L${x(pts.length - 1)} ${pad.t + ih} L${x(0)} ${pad.t + ih} Z`} fill="var(--accent)" opacity=".1" />}
+            {byClass && loans > 0 && <line x1={pad.l} x2={w - pad.r} y1={y(0)} y2={y(0)} stroke="var(--ink-3)" />}
+            <path d={line} fill="none" stroke={byClass ? 'var(--ink)' : 'var(--accent)'} strokeWidth={byClass ? 2.5 : 2} strokeLinejoin="round" />
+            {pts.map((r, i) => showTick(i) && (
               <text key={r.month} x={x(i)} y={H - 6} fontSize="10" fill="var(--ink-3)" textAnchor="middle" fontWeight="600">{r.month}</text>
             ))}
             {hv && <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={pad.t + ih} stroke="var(--ink-2)" strokeWidth="1" />}
             {hv && <circle cx={x(hover)} cy={y(hv.value)} r="3.5" fill="var(--ink)" stroke="var(--surface)" strokeWidth="2" />}
           </svg>
           {hv && (
-            <div className="nwt-tip" style={{ left: `${(x(hover) / w) * 100}%`, transform: hover > rows.length / 2 ? 'translateX(calc(-100% - 10px))' : 'translateX(10px)' }}>
+            <div className="nwt-tip" style={{ left: `${(x(hover) / w) * 100}%`, transform: hover > pts.length / 2 ? 'translateX(calc(-100% - 10px))' : 'translateX(10px)' }}>
               <div className="nwt-tip-month">{hv.month}</div>
               <div><strong>{fmtCompact(hv.value)}</strong> net worth</div>
               {hasBreakdown(hv) && hv.invested > 0 && <div className="nwt-tip-sub">{fmtCompact(assetsOf(hv) - hv.invested)} above cost</div>}
@@ -151,13 +157,16 @@ export default function NetWorthTrend({ history, memberScoped }) {
             {CLASSES.filter(k => (legendRow[k] || 0) > 0).map(k => (
               <li key={k}><span className="sw" style={{ background: ED_COL[k] }} />{ED_LABEL[k]}<b>{fmtCompact(legendRow[k])}</b></li>
             ))}
-            {(legendRow.loans || 0) > 0 && <li><span className="sw nwt-dash" />Loans<b>−{fmtCompact(legendRow.loans)}</b></li>}
-            <li className="nwt-legend-total"><span className="sw nwt-dash" />Net worth<b>{fmtCompact(legendRow.value)}</b></li>
+            {(legendRow.loans || 0) > 0 && <li><span className="sw" style={{ background: LOANS }} />Loans (below 0)<b>−{fmtCompact(legendRow.loans)}</b></li>}
+            <li className="nwt-legend-total"><span className="sw nwt-line" />Net worth<b>{fmtCompact(legendRow.value)}</b></li>
           </ul>
         )}
       </div>
-      {byClass && rows.some(r => !hasBreakdown(r)) && (
-        <p className="nwt-note">Grey months were recorded before Kosh split net worth by class, so they show the total only.</p>
+      {byClass && (
+        <p className="nwt-note">Bands above zero are what the family owns; the band below is what it owes. The line is net worth: owned minus owed.</p>
+      )}
+      {pendingSplit && (
+        <p className="nwt-note">The split by asset class starts from {split[0].month} and appears once a second month is recorded.</p>
       )}
     </section>
   )
