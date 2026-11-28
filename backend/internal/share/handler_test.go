@@ -400,3 +400,15 @@ func TestTokenIndex_FailureBlocksCreate(t *testing.T) {
 		t.Fatal("a share row was written even though its link could never resolve")
 	}
 }
+
+// Sheets stores a written "true" as a boolean and reads it back as TRUE.
+func TestIsRevokedIgnoresCase(t *testing.T) {
+	for _, v := range []string{"true", "TRUE", " True "} {
+		if !isRevoked(models.ShareRecipient{Revoked: v}) {
+			t.Errorf("%q should count as revoked", v)
+		}
+	}
+	if isRevoked(models.ShareRecipient{}) || isRevoked(models.ShareRecipient{Revoked: "FALSE"}) {
+		t.Error("blank or FALSE is not revoked")
+	}
+}

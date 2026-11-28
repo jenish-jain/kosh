@@ -364,7 +364,7 @@ func (h *Handler) byID(w http.ResponseWriter, id string) (models.ShareRecipient,
 func (h *Handler) view(s models.ShareRecipient) shareView {
 	v := shareView{ID: s.ID, Name: s.Name, Relation: s.Relation, Expires: s.Expires, Created: s.Created, Status: "active"}
 	switch {
-	case s.Revoked == "true":
+	case isRevoked(s):
 		v.Status = "revoked"
 	case h.expired(s):
 		v.Status = "expired"
@@ -420,7 +420,7 @@ func (h *Handler) verify(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, ErrGeneric, http.StatusUnauthorized)
 		return
 	}
-	if rec.Revoked == "true" || h.expired(rec) {
+	if isRevoked(rec) || h.expired(rec) {
 		h.logAccess(r, rec.ID, "denied")
 		http.Error(w, ErrGeneric, http.StatusUnauthorized)
 		return
@@ -551,7 +551,7 @@ func (h *Handler) authorize(w http.ResponseWriter, r *http.Request) (models.Shar
 		return deny()
 	}
 	rec, found := h.byToken(r.Header.Get(TokenHeader))
-	if !found || rec.ID != shareID || rec.Revoked == "true" || h.expired(rec) {
+	if !found || rec.ID != shareID || isRevoked(rec) || h.expired(rec) {
 		return deny()
 	}
 	return rec, true
@@ -636,4 +636,12 @@ func clientIP(r *http.Request) string {
 func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(v)
+}
+
+// isRevoked reads the revoked flag. It's written as "true", but Sheets
+// stores that as a boolean and reads it back as TRUE, so compare without
+// case — an exact "true" match let revoked links keep working on a real
+// spreadsheet.
+func isRevoked(r models.ShareRecipient) bool {
+	return strings.EqualFold(strings.TrimSpace(r.Revoked), "true")
 }
