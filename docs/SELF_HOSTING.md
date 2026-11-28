@@ -431,6 +431,13 @@ This needs:
   ANTHROPIC_API_KEY=sk-ant-...
   ```
 
+With `AI_ENABLED=true` and `AI_PROVIDER=anthropic` (or `ollama`), the same key
+also powers Ask Kosh, tax recommendations and **investment suggestions**
+(Investments → Suggestions): Kosh computes the facts — returns before and after
+tax, maturities, fund overlap — and the AI only ranks and explains them, never
+naming a stock or new fund to buy. Suggestions are saved to an
+`InvestRecommendations` tab so each review follows up on the last.
+
 Without `ANTHROPIC_API_KEY`, the upload feature is simply unavailable — the
 rest of the app works normally.
 
@@ -568,7 +575,7 @@ kosh/
 │   │   ├── controlplane/    # Managed service only: account/billing store (no financial data)
 │   │   ├── report/          # PDF/XLSX report builder
 │   │   ├── documents/       # Document upload + AI parsing
-│   │   ├── ai/              # Ask Kosh + tax recommendations
+│   │   ├── ai/              # Ask Kosh, tax recommendations, investment suggestions
 │   │   └── models/          # Data types + finance calculations
 │   ├── sheets/
 │   │   └── client.go        # Google Sheets API wrapper
