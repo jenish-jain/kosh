@@ -22,7 +22,7 @@ export default function AttentionStrip({ items, setTab }) {
       <button className={'attn-summary ' + tone} onClick={toggle} aria-expanded={open}>
         <span className="attn-mark" aria-hidden="true">!</span>
         <span className="attn-summary-text">
-          <strong>{items.length} need{items.length === 1 ? 's' : ''} attention</strong>
+          <strong>Needs attention</strong>
           <span className="attn-summary-items">{items.map(i => i.short).join(' · ')}</span>
         </span>
         <span className={'attn-caret' + (open ? ' open' : '')}><Icon name="chevD" size={14} /></span>
