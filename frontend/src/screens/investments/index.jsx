@@ -9,6 +9,7 @@ import UploadZone from '../../components/UploadZone.jsx'
 import { requestDriveAccessToken } from '../../data/driveAuth.js'
 import SummaryTiles from './SummaryTiles.jsx'
 import AttentionStrip from './AttentionStrip.jsx'
+import AdvisorPanel from './AdvisorPanel.jsx'
 import { attentionItems } from './attention.js'
 import MFTable from './tables/MFTable.jsx'
 import FundOverlap from './tables/FundOverlap.jsx'
@@ -110,6 +111,7 @@ export default function Investments({ data, memberId, showToast }) {
         items={attention}
         setTab={t => { setTab(t); setDirty({}) }}
       />
+      <AdvisorPanel data={data} />
       <EdRule />
 
       {/* Tab bar + actions */}

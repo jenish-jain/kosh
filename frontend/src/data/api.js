@@ -55,6 +55,20 @@ export async function deleteRow(sheet, id) {
   return res.json()
 }
 
+// AI investment suggestions. A 404 means the server has no AI provider
+// configured (the route isn't registered then).
+export async function generateInvestRecommendations() {
+  const res = await fetch(`${BASE}/investments/recommendations/generate`, { method: 'POST' })
+  if (res.status === 404) throw new Error('AI isn’t turned on for this Kosh server. Set AI_ENABLED=true and an AI provider to use suggestions.')
+  if (!res.ok) {
+    const body = await res.text().catch(() => '')
+    let msg = body.trim()
+    try { msg = JSON.parse(msg).error || msg } catch { /* plain text */ }
+    throw new Error(msg || `Server error ${res.status}`)
+  }
+  return res.json()
+}
+
 export async function generateTaxRecommendations(regime) {
   const res = await fetch(`${BASE}/tax/recommendations/generate`, {
     method: 'POST',
