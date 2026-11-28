@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"kosh/internal/api"
 	"kosh/internal/models"
@@ -208,5 +209,54 @@ func TestGetData_LiveMetalRatesReplaceSheetPrice(t *testing.T) {
 	_, d = getData(t, h, httptest.NewRequest(http.MethodGet, "/api/data", nil))
 	if d.Metals[0].TodayPrice != 9500 || d.MetalRates != nil {
 		t.Fatalf("fallback: metals=%+v rates=%+v", d.Metals, d.MetalRates)
+	}
+}
+
+// withFund gives the fake sheet one mutual fund so net worth isn't zero.
+func withFund(fake *store.FakeSheetsAPI) {
+	fake.Data["MF"] = append(fake.Data["MF"], []interface{}{"mf1", "Alpha Fund", "Direct", "", "m1", "1000", "1500", "0", "", "Equity"})
+}
+
+func historyRows(fake *store.FakeSheetsAPI) [][]interface{} { return fake.Data["History"][1:] }
+
+func TestGetData_Live_SnapshotsHistoryWithBreakdown(t *testing.T) {
+	tn, fake := liveTenant(t, "default", "Asha")
+	withFund(fake)
+	h := api.NewHandler(tenant.Single(tn), false, notDemo)
+
+	_, d := getData(t, h, httptest.NewRequest(http.MethodGet, "/api/data", nil))
+	rows := historyRows(fake)
+	if len(rows) != 1 || len(d.History) != 1 {
+		t.Fatalf("want one History row, sheet has %d, response %d", len(rows), len(d.History))
+	}
+	got := d.History[0]
+	if got.Month != time.Now().Format("Jan 06") || got.Value != 1500 || got.MF != 1500 || got.Invested != 1000 {
+		t.Errorf("snapshot = %+v", got)
+	}
+}
+
+// A row this month written before the breakdown columns existed is filled
+// in once, keeping its recorded total, rather than duplicated.
+func TestGetData_Live_FillsInThisMonthsOldHistoryRow(t *testing.T) {
+	tn, fake := liveTenant(t, "default", "Asha")
+	withFund(fake)
+	month := time.Now().Format("Jan 06")
+	fake.Data["History"] = append(fake.Data["History"], []interface{}{month, "1400"})
+	h := api.NewHandler(tenant.Single(tn), false, notDemo)
+
+	_, d := getData(t, h, httptest.NewRequest(http.MethodGet, "/api/data", nil))
+	rows := historyRows(fake)
+	if len(rows) != 1 {
+		t.Fatalf("want the row updated in place, sheet has %d rows", len(rows))
+	}
+	if got := d.History[0]; got.Value != 1400 || got.MF != 1500 || got.Invested != 1000 {
+		t.Errorf("filled row = %+v", got)
+	}
+
+	// Already filled in: a second load leaves it alone.
+	before := len(fake.Data["History"][1])
+	getData(t, h, httptest.NewRequest(http.MethodGet, "/api/data", nil))
+	if len(historyRows(fake)) != 1 || len(fake.Data["History"][1]) != before {
+		t.Error("a filled-in row should not be written again")
 	}
 }

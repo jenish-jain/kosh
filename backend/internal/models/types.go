@@ -164,9 +164,22 @@ type Lumpsum struct {
 	Date   string  `json:"date"   sheet:"date"`
 }
 
+// History is one monthly net-worth snapshot, appended automatically the
+// first time the data is read each month. Value is the net worth (assets
+// minus loans). The breakdown columns were added in Nov 2026, so older rows
+// carry only Month and Value (the rest read as 0, and Invested as 0 means
+// "unknown").
 type History struct {
-	Month string  `json:"month" sheet:"month"`
-	Value float64 `json:"value" sheet:"value"`
+	Month     string  `json:"month"     sheet:"month"`
+	Value     float64 `json:"value"     sheet:"value"`
+	Invested  float64 `json:"invested"  sheet:"invested"` // cost of the assets below
+	MF        float64 `json:"mf"        sheet:"mf"`
+	Stocks    float64 `json:"stocks"    sheet:"stocks"`
+	Fixed     float64 `json:"fixed"     sheet:"fixed"`
+	NPS       float64 `json:"nps"       sheet:"nps"`
+	Insurance float64 `json:"insurance" sheet:"insurance"`
+	Metals    float64 `json:"metals"    sheet:"metals"`
+	Loans     float64 `json:"loans"     sheet:"loans"` // outstanding, positive
 }
 
 type Income struct {
