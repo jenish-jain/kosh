@@ -2,16 +2,33 @@ import { describe, it, expect } from 'vitest'
 import { institutionOf, groupByInstitution } from './fixedByBank.js'
 
 describe('institutionOf', () => {
-  it('strips deposit-kind suffixes', () => {
+  it('maps product variants of a known bank to one name', () => {
+    for (const n of ['Axis Bank', 'Axis Bank ARIC', 'Axis Bank ARD', 'AXIS', 'Axis (FD)'])
+      expect(institutionOf(n)).toBe('Axis Bank')
+    for (const n of ['DCB', 'DCB Bank Resident RIC', 'dcb bank fd'])
+      expect(institutionOf(n)).toBe('DCB Bank')
     expect(institutionOf('HDFC Bank FD')).toBe('HDFC Bank')
-    expect(institutionOf('SBI Fixed Deposit')).toBe('SBI')
-    expect(institutionOf('ICICI - RD')).toBe('ICICI')
-    expect(institutionOf('Axis (FD)')).toBe('Axis')
-    expect(institutionOf('  Kotak  ')).toBe('Kotak')
+    expect(institutionOf('SBI Fixed Deposit')).toBe('State Bank of India')
+    expect(institutionOf('State Bank of India RD')).toBe('State Bank of India')
+    expect(institutionOf('ICICI - RD')).toBe('ICICI Bank')
+    expect(institutionOf('  Kotak  ')).toBe('Kotak Mahindra Bank')
   })
-  it('does not strip letters inside a bank name', () => {
-    expect(institutionOf('IDFC')).toBe('IDFC')
-    expect(institutionOf('Bandhan')).toBe('Bandhan')
+  it('keeps similarly named banks apart', () => {
+    expect(institutionOf('Indian Bank')).toBe('Indian Bank')
+    expect(institutionOf('Indian Overseas Bank FD')).toBe('Indian Overseas Bank')
+    expect(institutionOf('Bank of India')).toBe('Bank of India')
+    expect(institutionOf('Bank of Baroda')).toBe('Bank of Baroda')
+    expect(institutionOf('Punjab & Sind Bank')).toBe('Punjab & Sind Bank')
+    expect(institutionOf('Punjab National Bank')).toBe('Punjab National Bank')
+    expect(institutionOf('Kotak Mahindra')).toBe('Kotak Mahindra Bank')
+    expect(institutionOf('Mahindra Finance')).toBe('Mahindra Finance')
+  })
+  it('trims product codes after "Bank" for unknown institutions', () => {
+    expect(institutionOf('Northgate Bank Resident RIC')).toBe('Northgate Bank')
+    expect(institutionOf('Northgate Bank FD')).toBe('Northgate Bank')
+    expect(institutionOf('Crestmark Recurring Deposit')).toBe('Crestmark')
+  })
+  it('does not strip letters inside an unknown name', () => {
     expect(institutionOf('Oxford Co-op')).toBe('Oxford Co-op')
     expect(institutionOf('Bedford')).toBe('Bedford')
   })
@@ -37,7 +54,7 @@ describe('groupByInstitution', () => {
   })
 
   it('sorts by invested, largest first', () => {
-    expect(groupByInstitution(rows).map(g => g.label)).toEqual(['SBI', 'HDFC Bank'])
+    expect(groupByInstitution(rows).map(g => g.label)).toEqual(['State Bank of India', 'HDFC Bank'])
   })
 
   it('sums to the table totals', () => {
