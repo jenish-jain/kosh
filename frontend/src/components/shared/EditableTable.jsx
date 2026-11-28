@@ -133,6 +133,7 @@ export default function EditableTable({
           cur={cur}
           label={totals.label}
           curLabel={totals.curLabel}
+          extra={totals.extra}
         />
       )}
     </div>

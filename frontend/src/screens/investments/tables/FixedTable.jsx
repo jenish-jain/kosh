@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { Icon } from '../../../components/Icons.jsx'
 import { MemberTag, Modal } from '../../../components/Primitives.jsx'
 import TotalsBar from '../../../components/shared/TotalsBar.jsx'
+import ReturnCell from './ReturnCell.jsx'
+import OverallReturn from './OverallReturn.jsx'
+import { returnOf, classReturnOf } from '../returns.js'
 import { fmtINR, fmtDate } from '../../../data/format.js'
 import { memberOf } from '../../../data/aggregate.js'
 import { FIXED_URGENCY_DAYS } from '../../../data/constants.js'
@@ -10,7 +13,7 @@ import { useData } from '../../../data/context.jsx'
 import FixedByBank from './FixedByBank.jsx'
 import { depositInsuranceGaps } from '../attention.js'
 
-export default function FixedTable({ data, rows, all, showToast }) {
+export default function FixedTable({ data, rows, all, showToast, afterTax, memberId }) {
   const { remove } = useData()
   const [deleting, setDeleting] = useState(null)
   const inv = rows.reduce((a, x) => a + (x.principal     || 0), 0)
@@ -35,6 +38,7 @@ export default function FixedTable({ data, rows, all, showToast }) {
           <th className="r">Principal</th>
           <th className="r">Matures</th>
           <th className="r">Value today</th>
+          <th className="r">{afterTax ? 'Return after tax' : 'Return'}</th>
           <th />
         </tr></thead>
         <tbody>
@@ -78,6 +82,7 @@ export default function FixedTable({ data, rows, all, showToast }) {
                   <div className="num cell-strong">{fmtINR(r.current_value)}</div>
                   {gain > 0 && <div className="cell-sub" style={{ color: 'var(--pos)' }}>+{fmtINR(gain)}</div>}
                 </td>
+                <td className="r"><ReturnCell r={returnOf(data, 'fixed', r.id)} afterTax={afterTax} /></td>
                 <td className="r">
                   <button className="btn ghost sm" title="Remove deposit" onClick={() => setDeleting(r.id)}>
                     <Icon name="trash" size={13} />
@@ -88,7 +93,8 @@ export default function FixedTable({ data, rows, all, showToast }) {
           })}
         </tbody>
       </table>
-      <TotalsBar inv={inv} cur={cur} label={`${rows.length} deposit${rows.length !== 1 ? 's' : ''}`} curLabel="Value today" />
+      <TotalsBar inv={inv} cur={cur} label={`${rows.length} deposit${rows.length !== 1 ? 's' : ''}`} curLabel="Value today"
+        extra={<OverallReturn c={classReturnOf(data, 'fixed', memberId)} afterTax={afterTax} />} />
       <FixedByBank rows={rows} gaps={depositInsuranceGaps(rows, data)} />
 
       {deleting && (

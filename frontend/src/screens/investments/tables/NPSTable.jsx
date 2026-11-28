@@ -3,8 +3,10 @@ import TotalsBar from '../../../components/shared/TotalsBar.jsx'
 import { fmtINR, fmtCompact } from '../../../data/format.js'
 import { memberOf } from '../../../data/aggregate.js'
 import { AC_COLOR, AC_LABEL } from '../../../data/constants.js'
+import ReturnCell from './ReturnCell.jsx'
+import { returnOf } from '../returns.js'
 
-export default function NPSTable({ data, rows, all, dirty, setDirty }) {
+export default function NPSTable({ data, rows, all, dirty, setDirty, afterTax }) {
   const inv = rows.reduce((a, x) => a + (x.invested || 0), 0)
   const cur = rows.reduce((a, x) => a + (x.units || 0) * (x.nav || 0), 0)
 
@@ -20,6 +22,7 @@ export default function NPSTable({ data, rows, all, dirty, setDirty }) {
           <th className="r">NAV</th>
           <th className="r">Invested</th>
           <th className="r">Value</th>
+          <th className="r">{afterTax ? 'Return after tax' : 'Return'}</th>
         </tr></thead>
         <tbody>
           {rows.map(r => {
@@ -61,6 +64,7 @@ export default function NPSTable({ data, rows, all, dirty, setDirty }) {
                     </div>
                   )}
                 </td>
+                <td className="r"><ReturnCell r={returnOf(data, 'nps', r.id)} afterTax={afterTax} /></td>
               </tr>
             )
           })}

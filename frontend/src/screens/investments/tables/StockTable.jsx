@@ -1,7 +1,9 @@
 import EditableTable from '../../../components/shared/EditableTable.jsx'
 import { fmtINR } from '../../../data/format.js'
+import { returnColumn } from './ReturnCell.jsx'
+import { returnOf } from '../returns.js'
 
-export default function StockTable({ data, rows, all, dirty, setDirty }) {
+export default function StockTable({ data, rows, all, dirty, setDirty, afterTax }) {
   const mark = (id, field, val) =>
     setDirty(d => ({ ...d, [id]: { ...(d[id] || {}), [field]: val } }))
 
@@ -42,6 +44,7 @@ export default function StockTable({ data, rows, all, dirty, setDirty }) {
       },
       format: v => <span className="cell-strong">{fmtINR(v)}</span>,
     },
+    returnColumn(data, 'stocks', afterTax, returnOf),
   ].filter(Boolean)
 
   return (

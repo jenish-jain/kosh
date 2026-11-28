@@ -23,6 +23,11 @@ type Data struct {
 	// the fund-overlap view. Imported by `go run ./cmd/holdings import`.
 	FundHoldings []FundHoldings `json:"fund_holdings"`
 
+	// Returns are computed at read time (ComputeReturns): one per holding,
+	// plus each class's combined return per member and for the family.
+	Returns      []HoldingReturn `json:"returns,omitempty"`
+	ClassReturns []ClassReturn   `json:"class_returns,omitempty"`
+
 	// MetalRates is set when Metals' TodayPrice was replaced by live rates.
 	MetalRates *MetalRates `json:"metal_rates,omitempty"`
 }

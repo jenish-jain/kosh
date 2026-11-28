@@ -597,6 +597,14 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .tab-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-left: 5px; vertical-align: 2px; background: var(--warn); }
 .tab-dot.neg { background: var(--neg); }
 
+/* ── Investments: returns column ── */
+.ret { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; cursor: help; }
+.ret-val { font-weight: 700; font-size: 13.5px; }
+.ret-val.pos, .tbl .ret-val.pos { color: var(--pos); }
+.ret-val.neg, .tbl .ret-val.neg { color: var(--neg); }
+.ret-unit { font-size: 11px; color: var(--ink-3); font-weight: 600; }
+.ret-none { color: var(--ink-3); cursor: help; }
+
 /* ── Dashboard: net worth over time ── */
 .nwt { margin-top: 24px; }
 .nwt-head { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }

@@ -14,7 +14,7 @@ const MAJOR = [
   {
     kicker: 'Investments',
     title: 'Mutual funds, stocks, gold, FDs, and NPS in one ledger',
-    body: 'Every holding in one place with invested vs. current value and gain at a glance — instead of five different apps and a spreadsheet nobody keeps up to date.',
+    body: 'Every holding in one place with invested vs. current value, and the annual return each one has actually earned — before or after the tax you\'d pay selling today — instead of five different apps and a spreadsheet nobody keeps up to date.',
     img: '/screenshots/investments.webp',
     alt: 'Kosh investments tab showing a mutual fund holdings table with invested, current value, and gain columns',
   },
