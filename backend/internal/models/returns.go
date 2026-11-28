@@ -370,12 +370,14 @@ func fixedFlows(f Fixed, now time.Time) []CashFlow {
 		return nil
 	}
 	if f.Kind == "RD" && f.Monthly > 0 {
-		end := now
-		if m, err := time.Parse("2006-01-02", f.Matures); err == nil && m.Before(end) {
-			end = m
-		}
+		// As many instalments as RDCurrentValue credits: one a month from
+		// opening, up to the tenure (opened → matures), none after.
+		tenure := MonthsBetween(f.Opened, f.Matures)
 		var flows []CashFlow
-		for _, t := range monthlyFrom(opened, opened.Day(), end) {
+		for i, t := range monthlyFrom(opened, opened.Day(), now) {
+			if tenure > 0 && i >= tenure {
+				break
+			}
 			flows = append(flows, CashFlow{t, -f.Monthly})
 		}
 		return flows

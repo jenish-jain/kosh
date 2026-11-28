@@ -168,3 +168,13 @@ func TestCapitalGainsOverride(t *testing.T) {
 		t.Errorf("override = %+v", cg)
 	}
 }
+
+func TestComputeReturns_RecurringDepositMatchesItsValue(t *testing.T) {
+	opened := ago(1, 6).Format("2006-01-02")
+	matures := ago(0, 6).Format("2006-01-02")
+	f := Fixed{ID: "rd", Kind: "RD", Monthly: 5000, Rate: 6.25, Opened: opened, Matures: matures}
+	flows := fixedFlows(f, now)
+	if len(flows) != 12 {
+		t.Fatalf("a 12-month RD has 12 instalments, got %d", len(flows))
+	}
+}
