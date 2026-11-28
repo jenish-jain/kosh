@@ -19,6 +19,10 @@ type Data struct {
 	TaxRecommendations []TaxRecommendation `json:"tax_recommendations"`
 	TaxRules           []TaxRuleSet        `json:"tax_rules"`
 
+	// InvestRecommendations are the AI investment advisor's suggestions,
+	// kept across runs so each new run can follow up on the last.
+	InvestRecommendations []InvestRecommendation `json:"invest_recommendations"`
+
 	// FundHoldings are mutual funds' published monthly portfolios, used for
 	// the fund-overlap view. Imported by `go run ./cmd/holdings import`.
 	FundHoldings []FundHoldings `json:"fund_holdings"`
@@ -207,6 +211,26 @@ type TaxRecommendation struct {
 	Rationale          string  `json:"rationale"              sheet:"rationale"`
 	Status             string  `json:"status"                 sheet:"status"` // "new" | "actioned" | "dismissed"
 	SupersededBy       string  `json:"superseded_by"          sheet:"superseded_by"`
+}
+
+// InvestRecommendation is one AI-generated investment suggestion. Like
+// TaxRecommendation, regenerating reads the last run's rows (and their
+// Status) so the advisor follows up rather than repeating itself;
+// SupersededBy links an old row to the one that replaced it. Every number
+// in it comes from InvestFacts, never from the model's own knowledge.
+type InvestRecommendation struct {
+	ID            string  `json:"id"             sheet:"id"`
+	GeneratedDate string  `json:"generated_date" sheet:"generated_date"` // YYYY-MM-DD
+	Category      string  `json:"category"       sheet:"category"`
+	Headline      string  `json:"headline"       sheet:"headline"`
+	From          string  `json:"from"           sheet:"from"` // what to move or change (one of the user's holdings), may be blank
+	To            string  `json:"to"             sheet:"to"`   // where it goes, as a kind of instrument, may be blank
+	Amount        float64 `json:"amount"         sheet:"amount"`
+	Rationale     string  `json:"rationale"      sheet:"rationale"`
+	Risks         string  `json:"risks"          sheet:"risks"`
+	FactsUsed     string  `json:"facts_used"     sheet:"facts_used"`
+	Status        string  `json:"status"         sheet:"status"` // new | actioned | dismissed
+	SupersededBy  string  `json:"superseded_by"  sheet:"superseded_by"`
 }
 
 // FundHoldings is one fund's monthly portfolio disclosure, one sheet row

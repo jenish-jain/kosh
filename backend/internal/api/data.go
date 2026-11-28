@@ -209,7 +209,7 @@ func (h *Handler) fetchFromRepos(t *tenant.Tenant) (*models.Data, error) {
 		repos.Fixed.Sheet(), repos.Insurance.Sheet(), repos.Loans.Sheet(), repos.NPS.Sheet(),
 		repos.SIPs.Sheet(), repos.Lumpsums.Sheet(), repos.History.Sheet(), repos.Income.Sheet(),
 		repos.TaxRecommendations.Sheet(), repos.TaxRules.Sheet(), configSheet,
-	}, []string{repos.FundHoldings.Sheet()})
+	}, []string{repos.FundHoldings.Sheet(), repos.InvestRecommendations.Sheet()})
 	if err != nil {
 		return nil, err
 	}
@@ -232,6 +232,8 @@ func (h *Handler) fetchFromRepos(t *tenant.Tenant) (*models.Data, error) {
 		TaxRecommendations: load(repos.TaxRecommendations, pre),
 		TaxRules:           load(repos.TaxRules, pre),
 		FundHoldings:       loadOptional(repos.FundHoldings, pre),
+
+		InvestRecommendations: loadOptional(repos.InvestRecommendations, pre),
 	}
 
 	// Config is a key-value sheet with no typed repository.

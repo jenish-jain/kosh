@@ -597,6 +597,29 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .tab-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-left: 5px; vertical-align: 2px; background: var(--warn); }
 .tab-dot.neg { background: var(--neg); }
 
+/* ── Investments: AI suggestions ── */
+.adv { margin-bottom: 18px; }
+.adv .ovl-toggle { padding: 9px 14px; }
+.adv .ovl-toggle.adv-has { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.adv-panel { padding: 16px 0 4px; display: flex; flex-direction: column; gap: 12px; }
+.adv-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.adv-msg { padding: 10px 14px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); color: var(--ink-2); font-size: 13px; line-height: 1.5; }
+.adv-msg.neg { background: var(--neg-soft); color: var(--neg); border-color: transparent; }
+.adv-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.adv-card.done { opacity: .62; }
+.adv-card-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.adv-amt { margin-left: auto; font-family: var(--serif); font-size: 18px; }
+.adv-title { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.35; }
+.adv-flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.adv-box { padding: 3px 9px; border-radius: 3px; background: var(--surface-2); border: 1px solid var(--line); }
+.adv-text { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--ink-2); }
+.adv-risk { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }
+.adv-risk strong { color: var(--ink); }
+.adv-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.adv-facts { font-size: 11.5px; color: var(--ink-3); flex: 1; min-width: 200px; }
+.adv-actions { display: inline-flex; gap: 6px; margin-left: auto; }
+.pill.warn { background: var(--warn-soft); color: #7A4D00; }
+
 /* ── Investments: returns column ── */
 .ret { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; cursor: help; }
 .ret-val { font-weight: 700; font-size: 13.5px; }

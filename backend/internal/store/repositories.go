@@ -20,6 +20,8 @@ type Repositories struct {
 	TaxRecommendations *Repository[models.TaxRecommendation]
 	TaxRules           *Repository[models.TaxRuleSet]
 
+	InvestRecommendations *Repository[models.InvestRecommendation]
+
 	// FundHoldings is written only by the holdings import CLI, so it's not
 	// in Registry either: nothing in the browser edits it.
 	FundHoldings *Repository[models.FundHoldings]
@@ -54,6 +56,8 @@ func NewRepositories(api SheetsAPI) *Repositories {
 		TaxRules:           NewRepository[models.TaxRuleSet](api, "TaxRules"),
 		FundHoldings:       NewRepository[models.FundHoldings](api, "FundHoldings"),
 
+		InvestRecommendations: NewRepository[models.InvestRecommendation](api, "InvestRecommendations"),
+
 		Shares:      NewRepository[models.ShareRecipient](api, "Shares"),
 		ShareAccess: NewRepository[models.ShareAccess](api, "ShareAccess"),
 	}
@@ -73,6 +77,10 @@ func NewRepositories(api SheetsAPI) *Repositories {
 
 		"TaxRecommendations": r.TaxRecommendations,
 		"TaxRules":           r.TaxRules,
+
+		// Status changes (actioned / dismissed) go through the generic
+		// mutation route, like TaxRecommendations.
+		"InvestRecommendations": r.InvestRecommendations,
 	}
 	return r
 }

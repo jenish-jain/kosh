@@ -13,9 +13,9 @@ import (
 // MonthlyQuotas are the AI uses each household gets per calendar month
 // (UTC). AI calls cost real money per request; everything else is
 // unmetered.
-var MonthlyQuotas = map[string]int{"ask": 200, "tax": 20, "parse": 30}
+var MonthlyQuotas = map[string]int{"ask": 200, "tax": 20, "invest": 20, "parse": 30}
 
-var quotaNoun = map[string]string{"ask": "questions to Ask Kosh", "tax": "tax recommendation runs", "parse": "document scans"}
+var quotaNoun = map[string]string{"ask": "questions to Ask Kosh", "tax": "tax recommendation runs", "invest": "investment suggestion runs", "parse": "document scans"}
 
 // quotaKind maps a request to the metered AI feature it uses, if any.
 func quotaKind(r *http.Request) string {
@@ -27,6 +27,8 @@ func quotaKind(r *http.Request) string {
 		return "ask"
 	case p == "/api/tax/recommendations/generate":
 		return "tax"
+	case p == "/api/investments/recommendations/generate":
+		return "invest"
 	case strings.HasPrefix(p, "/api/upload/"):
 		return "parse"
 	}

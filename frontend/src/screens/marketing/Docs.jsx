@@ -130,13 +130,15 @@ ALLOWED_EMAILS=you@gmail.com,partner@gmail.com`}</Code>
 
         <Section id="ai" title="AI features">
           <p>
-            Two optional capabilities are powered by Claude, both reading only your own data: extracting
-            fields from uploaded FD/insurance/NPS documents, and generating tax-saving recommendations
-            grounded in your actual holdings. Both need an{' '}
+            Three optional capabilities are powered by Claude, all reading only your own data: extracting
+            fields from uploaded FD/insurance/NPS documents, tax-saving recommendations, and investment
+            suggestions (matured deposits, overlapping or lagging funds, tax-efficient switches) grounded in
+            your actual holdings and returns. Every number is computed by Kosh; the AI only ranks and explains.
+            All three need an{' '}
             <a href="https://console.anthropic.com" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-ink)' }}>Anthropic API key</a>:
           </p>
           <Code>{'ANTHROPIC_API_KEY=sk-ant-...'}</Code>
-          <p>Without it, both features are simply unavailable — the rest of the app works normally.</p>
+          <p>Without it, these features are simply unavailable — the rest of the app works normally.</p>
         </Section>
 
         <Section id="metal-rates" title="Gold & silver rates">
