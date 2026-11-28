@@ -7,7 +7,7 @@ const MAJOR = [
   {
     kicker: 'Net worth',
     title: 'One number that actually means something',
-    body: 'Total assets minus loans, tracked over time, broken down by asset class and by family member. No more adding up a dozen apps in your head before you know where you stand.',
+    body: 'Total assets minus loans, tracked month by month and broken down by asset class and by family member — with the change split into money you put in and real market growth. No more adding up a dozen apps in your head before you know where you stand.',
     img: '/screenshots/dashboard.webp',
     alt: 'Kosh dashboard with total net worth, a 12-month trend chart, asset allocation, and per-member breakdown',
   },

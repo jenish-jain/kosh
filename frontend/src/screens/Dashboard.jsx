@@ -3,7 +3,8 @@ import { fmtINR, fmtCompact, fmtDate, sharePct } from '../data/format.js'
 import { ED_ORDER, ED_COL, ED_LABEL, OUTFLOW_COLOR, OUTFLOW_LABEL } from '../data/constants.js'
 import { todayDisplay, todayDay, upcomingOutflows } from '../data/schedule.js'
 import { KICK, SERIF } from '../data/tokens.js'
-import { AreaChart, EdStack, EdRule, GainPill } from '../components/Primitives.jsx'
+import { EdStack, EdRule, GainPill } from '../components/Primitives.jsx'
+import NetWorthTrend from '../components/NetWorthTrend.jsx'
 import { Avatar } from '../components/Primitives.jsx'
 
 export default function Dashboard({ data, memberId, setScreen, onSelectMember }) {
@@ -71,12 +72,8 @@ export default function Dashboard({ data, memberId, setScreen, onSelectMember })
         </div>
       </div>
 
-      {/* Sparkline */}
-      {history.length > 1 && (
-        <div style={{ marginTop: 22, opacity: .9 }}>
-          <AreaChart data={history} height={140} />
-        </div>
-      )}
+      {/* Net worth over time */}
+      <NetWorthTrend history={history} memberScoped={!!memberId} />
 
       <EdRule />
 
