@@ -92,6 +92,6 @@ describe('attentionItems', () => {
     const h = { ...empty, fixed: [fd({ name: 'SBI', matures: '2028-01-01', current_value: 700000 })] }
     const items = attentionItems(data, h, from)
     expect(items.map(i => i.key)).toEqual(['dicgc'])
-    expect(items[0].detail).toContain('You at SBI')
+    expect(items[0].detail).toContain('You at State Bank of India')
   })
 })
