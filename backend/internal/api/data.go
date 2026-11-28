@@ -40,16 +40,15 @@ func (h *Handler) SetMetalRates(rates func() *models.MetalRates) {
 func (h *Handler) computeDerived(d *models.Data) {
 	models.ComputeFixedValues(d.Fixed)
 	decodeFundHoldings(d)
-	if h.rates == nil {
-		return
+	if h.rates != nil {
+		if r := h.rates(); r != nil {
+			d.Metals = append([]models.Metal(nil), d.Metals...)
+			metalrates.Apply(d.Metals, r)
+			d.MetalRates = r
+		}
 	}
-	r := h.rates()
-	if r == nil {
-		return
-	}
-	d.Metals = append([]models.Metal(nil), d.Metals...)
-	metalrates.Apply(d.Metals, r)
-	d.MetalRates = r
+	// Last: returns use the values filled in above.
+	d.Returns, d.ClassReturns = models.ComputeReturns(d, time.Now())
 }
 
 // NewHandler constructs a Handler. tenants maps each request to the
