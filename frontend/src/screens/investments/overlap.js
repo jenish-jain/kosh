@@ -31,7 +31,10 @@ export function shortFund(name) {
 // AMCs differ in case ("SUN PHARMACEUTICAL INDUSTRIES LTD" vs "Sun Pharmaceutical
 // Industries Limited"); show the first name that isn't shouted.
 const shouted = s => s === s.toUpperCase() && /[A-Z]/.test(s)
-const titleCase = s => s.toLowerCase().replace(/\b([a-z])/g, c => c.toUpperCase())
+// Short words are usually acronyms (ITC, SBI, TVS, HCL) and stay capitalised.
+const SMALL = { LTD: 'Ltd', AND: 'and', OF: 'of', THE: 'the', CO: 'Co' }
+const titleCase = s => s.replace(/[A-Za-z][A-Za-z']*/g, w =>
+  SMALL[w] || (w.length <= 3 ? w : w[0] + w.slice(1).toLowerCase()))
 
 // Stock weights per ISIN for one fund (equity + foreign rows summed).
 function stockWeights(holdings) {
