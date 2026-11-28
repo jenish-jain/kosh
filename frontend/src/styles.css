@@ -614,19 +614,6 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .attn-title { font-size: 13.5px; font-weight: 700; }
 .attn-detail { font-size: 12px; color: var(--ink-2); line-height: 1.5; overflow-wrap: anywhere; }
 
-/* ── Deposits: maturity ladder ── */
-.ladder { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.ladder li { display: grid; grid-template-columns: 84px 1fr 72px; align-items: center; gap: 12px; }
-.ladder-label { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
-.ladder-track { height: 14px; }
-.ladder-bar { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--accent); }
-.ladder li.matured .ladder-label { color: var(--neg); font-weight: 700; }
-.ladder li.matured .ladder-bar { background: var(--neg); }
-.ladder-value { font-size: 12.5px; font-weight: 600; text-align: right; color: var(--ink); }
-@media (max-width: 768px) {
-  .ladder li { grid-template-columns: 70px 1fr 60px; gap: 8px; }
-}
-
 /* ── Mobile ── */
 @media (max-width: 768px) {
   /* ─ Sidebar → bottom tab bar ─ */

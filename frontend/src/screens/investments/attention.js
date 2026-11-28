@@ -1,5 +1,5 @@
-// Pure helpers behind the "Needs attention" strip, the deposit maturity
-// ladder and the deposit-insurance check. All take an optional `from` date so
+// Pure helpers behind the "Needs attention" strip and the
+// deposit-insurance check. All take an optional `from` date so
 // tests don't depend on the clock.
 import { nextPremiumDue } from '../../data/schedule.js'
 import { memberOf } from '../../data/aggregate.js'
@@ -43,35 +43,6 @@ export function depositInsuranceGaps(rows, data) {
     .filter(g => g.value > DICGC_LIMIT)
     .map(g => ({ ...g, excess: g.value - DICGC_LIMIT }))
     .sort((a, b) => b.excess - a.excess)
-}
-
-// maturityLadder(rows) — deposits bucketed by when they mature:
-//   matured first, then each of the next 12 months that has a maturity, then
-//   later ones by year. Each bucket: { key, label, total, count, matured }.
-export function maturityLadder(rows, from = new Date()) {
-  // Months are compared as year*12+month so timezones can't shift a bucket.
-  const horizon = from.getFullYear() * 12 + from.getMonth() + 12
-  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
-  const buckets = new Map()
-  const add = (key, label, sort, matured, r) => {
-    const b = buckets.get(key) || { key, label, sort, total: 0, count: 0, matured }
-    b.total += valueOf(r)
-    b.count += 1
-    buckets.set(key, b)
-  }
-  for (const r of rows) {
-    const dl = daysBetween(r.matures, from)
-    if (dl === null) continue
-    if (dl < 0) { add('matured', 'Matured', '0', true, r); continue }
-    const [y, m] = r.matures.slice(0, 7).split('-').map(Number)
-    if (y * 12 + m - 1 < horizon) {
-      const ym = `${y}-${String(m).padStart(2, '0')}`
-      add(ym, `${MON[m - 1]} ${y}`, '1' + ym, false, r)
-    } else {
-      add(`y${y}`, String(y), '2' + y, false, r)
-    }
-  }
-  return [...buckets.values()].sort((a, b) => a.sort.localeCompare(b.sort))
 }
 
 // attentionItems(data, h, from) — the action list for the top of Investments.

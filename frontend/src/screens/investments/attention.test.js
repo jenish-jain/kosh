@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { attentionItems, depositInsuranceGaps, maturityLadder, DICGC_LIMIT } from './attention.js'
+import { attentionItems, depositInsuranceGaps, DICGC_LIMIT } from './attention.js'
 
 const from = new Date('2026-11-28T00:00:00')
 const data = { members: [{ id: 'you', name: 'You' }, { id: 'mom', name: 'Mom' }] }
@@ -32,30 +32,6 @@ describe('depositInsuranceGaps', () => {
   it('falls back to principal when current value is missing', () => {
     const g = depositInsuranceGaps([fd({ name: 'SBI', principal: 600000, current_value: 0 })], data)
     expect(g[0].value).toBe(600000)
-  })
-})
-
-describe('maturityLadder', () => {
-  const rows = [
-    fd({ name: 'A', matures: '2026-07-01', current_value: 50000 }),
-    fd({ name: 'B', matures: '2027-01-15', current_value: 200000 }),
-    fd({ name: 'C', matures: '2027-01-30', current_value: 100000 }),
-    fd({ name: 'D', matures: '2026-12-05', current_value: 10000 }),
-    fd({ name: 'E', matures: '2029-03-01', current_value: 70000 }),
-    fd({ name: 'F', matures: '' }),
-  ]
-
-  it('orders matured, then months, then later years', () => {
-    expect(maturityLadder(rows, from).map(b => b.label)).toEqual(['Matured', 'Dec 2026', 'Jan 2027', '2029'])
-  })
-
-  it('sums value and count per bucket', () => {
-    const jan = maturityLadder(rows, from).find(b => b.label === 'Jan 2027')
-    expect(jan).toMatchObject({ total: 300000, count: 2, matured: false })
-  })
-
-  it('skips deposits without a maturity date', () => {
-    expect(maturityLadder(rows, from).reduce((a, b) => a + b.count, 0)).toBe(5)
   })
 })
 
