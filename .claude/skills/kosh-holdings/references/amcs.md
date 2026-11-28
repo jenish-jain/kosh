@@ -21,6 +21,7 @@ curl -sL -A "$UA" -o <file> "<url>"
 | Nippon India | curl (predictable URL) | one workbook, sheet per scheme |
 | PGIM India | browser (click to download) | one per scheme |
 | Axis | browser (dropdowns) | one workbook, sheet per scheme |
+| Motilal Oswal | curl (link from page, read in browser) | one workbook, sheet per scheme |
 
 ---
 
@@ -150,6 +151,24 @@ Needs the browser.
 
 One workbook covers every scheme (sheet codes like AXISF25 = Focused Fund,
 AXISONF = Overnight Fund).
+
+## Motilal Oswal
+
+Page: `https://www.motilaloswalmf.com/downloads/scheme-portfolio-details`
+(JS-rendered — open it in the browser and read the `<a>` hrefs). The
+monthly file is the entry titled **Scheme Portfolio Details <Month> <YYYY>**
+(not the "Fortnightly Portfolio Report" ones). Its link is a plain file
+that curl fetches fine, e.g.
+
+```
+https://www.motilaloswalmf.com/content/dam/motilal-mf/downloads/mf/month-end-portfolio/2026/nov/Scheme%20Portfolio%20Details%20October%202026.xlsx
+```
+
+The folder is the publication month (`2026/nov` for October), and older
+names sometimes carry a `Copy%20of%20` prefix or abbreviated month, so take
+the link from the page rather than guessing. One workbook covers every
+scheme (sheet codes like YO07 = Midcap Fund); pass e.g.
+`--scheme "Motilal Oswal Midcap Fund"`.
 
 ---
 
