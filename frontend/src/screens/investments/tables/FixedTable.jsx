@@ -7,6 +7,7 @@ import { memberOf } from '../../../data/aggregate.js'
 import { FIXED_URGENCY_DAYS } from '../../../data/constants.js'
 import { daysLeft, fmtCountdown } from '../countdown.js'
 import { useData } from '../../../data/context.jsx'
+import FixedByBank from './FixedByBank.jsx'
 
 export default function FixedTable({ data, rows, all, showToast }) {
   const { remove } = useData()
@@ -87,6 +88,7 @@ export default function FixedTable({ data, rows, all, showToast }) {
         </tbody>
       </table>
       <TotalsBar inv={inv} cur={cur} label={`${rows.length} deposit${rows.length !== 1 ? 's' : ''}`} curLabel="Value today" />
+      <FixedByBank rows={rows} />
 
       {deleting && (
         <Modal title="Remove deposit?" onClose={() => setDeleting(null)} width={380}>
